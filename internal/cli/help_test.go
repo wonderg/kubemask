@@ -53,4 +53,18 @@ func TestPromptFlagHelp(t *testing.T) {
 			t.Errorf("chat help missing %s", flag)
 		}
 	}
+	if !strings.Contains(chat, "saving it enables later decoding with decode --session") {
+		t.Error("chat help should explain that saving --session enables later decoding")
+	}
+	if strings.Contains(chat, "required private local session") {
+		t.Error("chat help should keep --session optional")
+	}
+
+	decode, _, err := execute(environment{}, "", "decode", "--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(decode, "required private local session file created by chat --session") {
+		t.Error("decode help should mark --session as required")
+	}
 }

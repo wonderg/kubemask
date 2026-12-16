@@ -50,8 +50,8 @@ func chatCommands(root *cobra.Command, file *string, opts *kubemask.Options, cha
 	decode := &cobra.Command{Use: "decode [FILE]", Short: "Restore aliases in a manual chat reply using the original input and local session", Args: cobra.MaximumNArgs(1)}
 	format.flags(chat)
 	chat.Flags().StringVarP(&output, "out", "o", "", "write the prompt to a new file (default stdout)")
-	chat.Flags().StringVar(&session, "session", "", "create a private local session for later decoding")
-	decode.Flags().StringVar(&session, "session", "", "private local session from chat")
+	chat.Flags().StringVar(&session, "session", "", "create a private local session file; saving it enables later decoding with decode --session")
+	decode.Flags().StringVar(&session, "session", "", "required private local session file created by chat --session for the same input")
 	decode.Flags().BoolVar(&replyUsage, "usage", false, "estimate the reply size before restoring aliases, on stderr")
 	decode.Flags().StringVar(&reply, "reply", "-", "reply file or - for stdin")
 	for _, c := range []*cobra.Command{chat, decode} {

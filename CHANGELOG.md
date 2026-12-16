@@ -15,6 +15,7 @@
 ### Fixed
 
 - `inspect --help` no longer lists the unsupported `--pod` flag. `ask --help` explains which flags require a provider other than `demo` and when a request is sent. [#42](https://github.com/wonderg/kubemask/issues/42) · [#43](https://github.com/wonderg/kubemask/issues/43)
+- `decode --help` now marks `--session` as required, and `chat --help` explains that saving a session enables later decoding. [#44](https://github.com/wonderg/kubemask/issues/44)
 
 ## [v0.6.0](https://github.com/wonderg/kubemask/releases/tag/v0.6.0) — 2026-12-16
 
