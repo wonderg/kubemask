@@ -134,7 +134,7 @@ func (r Request) SendWithUsage(ctx context.Context, getenv func(string) string, 
 	// Report read errors below. Closing the response only releases transport resources.
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("provider returned HTTP %d", res.StatusCode)
+		return "", statusError(r.name, r.credential, res.StatusCode)
 	}
 	buf, err := io.ReadAll(io.LimitReader(res.Body, maxReply+1))
 	if err != nil || len(buf) > maxReply {
@@ -193,6 +193,48 @@ func parse(name string, data []byte) (string, error) {
 		}
 	}
 	return cleanText(strings.Join(lines, "\n"))
+}
+
+func statusError(name, credential string, status int) error {
+	var hint string
+	switch {
+	case status == http.StatusBadRequest:
+		hint = "check --model and request settings"
+	case status == http.StatusUnauthorized:
+		if credential != "" {
+			hint = "check " + credential
+		} else {
+			hint = "Ollama rejected authentication"
+		}
+	case status == http.StatusForbidden:
+		if credential != "" {
+			hint = "check " + credential + " permissions"
+		} else {
+			hint = "Ollama denied access"
+		}
+	case status == http.StatusNotFound:
+		if name == "ollama" {
+			hint = "check --model and Ollama"
+		} else {
+			hint = "check --model"
+		}
+	case status == http.StatusRequestTimeout:
+		hint = "timed out, try again or use --compact"
+	case status == http.StatusRequestEntityTooLarge:
+		hint = "request too large, try --compact"
+	case status == http.StatusTooManyRequests:
+		hint = "rate limit exceeded, retry later"
+	case status >= 500 && status <= 599:
+		if name == "ollama" {
+			hint = "check Ollama service"
+		} else {
+			hint = "provider server error, retry later"
+		}
+	}
+	if hint == "" {
+		return fmt.Errorf("provider returned HTTP %d", status)
+	}
+	return fmt.Errorf("provider returned HTTP %d: %s", status, hint)
 }
 
 // ReadReply accepts bounded, untrusted browser text and strips terminal controls.

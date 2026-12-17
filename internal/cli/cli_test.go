@@ -147,6 +147,47 @@ func TestSendShowsExactBodyAndDecodesLocally(t *testing.T) {
 	checkPrivate(t, out)
 }
 
+func TestAskHTTPErrorHints(t *testing.T) {
+	for _, tc := range []struct {
+		provider string
+		status   int
+		want     string
+	}{
+		{"openai", http.StatusUnauthorized, "OPENAI_API_KEY"},
+		{"anthropic", http.StatusNotFound, "--model"},
+		{"gemini", http.StatusTooManyRequests, "rate limit"},
+		{"ollama", http.StatusServiceUnavailable, "Ollama"},
+	} {
+		t.Run(tc.provider, func(t *testing.T) {
+			env := environment{
+				getenv: func(string) string { return "private-key" },
+				transport: roundTrip(func(*http.Request) (*http.Response, error) {
+					res := &http.Response{
+						StatusCode: tc.status,
+						Body:       io.NopCloser(strings.NewReader("private-body")),
+						Header:     make(http.Header),
+					}
+					res.Header.Set("X-Request-Id", "private-req-id")
+					return res, nil
+				}),
+			}
+			_, _, err := execute(env, "", "ask", sample, "--provider", tc.provider, "--model", "example", "--send", "--yes")
+			if err == nil {
+				t.Fatal("expected error")
+			}
+			msg := err.Error()
+			if !strings.Contains(msg, tc.want) {
+				t.Fatalf("want %q in %q", tc.want, msg)
+			}
+			for _, secret := range []string{"private-key", "private-body", "private-req-id"} {
+				if strings.Contains(msg, secret) {
+					t.Fatalf("leaked %q in %q", secret, msg)
+				}
+			}
+		})
+	}
+}
+
 func TestFlagErrors(t *testing.T) {
 	for _, args := range [][]string{
 		{"ask"}, {"ask", "not-found"}, {"ask", sample, "--yes"}, {"ask", sample, "--send"}, {"ask", sample, "--file", sample},

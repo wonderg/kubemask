@@ -114,3 +114,77 @@ func TestProviderErrorHandling(t *testing.T) {
 		t.Fatal("terminal controls not removed")
 	}
 }
+
+func TestProviderHTTPStatusHints(t *testing.T) {
+	example := kubemask.Example{Mismatch: "fictional input", Control: "fictional control"}
+	for _, p := range []struct{ name, env string }{
+		{"openai", "OPENAI_API_KEY"},
+		{"anthropic", "ANTHROPIC_API_KEY"},
+		{"gemini", "GEMINI_API_KEY"},
+		{"ollama", ""},
+	} {
+		t.Run(p.name, func(t *testing.T) {
+			req, err := Prepare(p.name, "model-1", example)
+			if err != nil {
+				t.Fatal(err)
+			}
+			lookup := func(key string) string {
+				if p.env == "" {
+					t.Fatalf("unexpected credential lookup %s", key)
+				}
+				return "private-key"
+			}
+			authHint := p.env
+			serverHint := "server error"
+			if authHint == "" {
+				authHint = "Ollama"
+				serverHint = "Ollama"
+			}
+			for _, st := range []struct {
+				code int
+				want string
+			}{
+				{http.StatusBadRequest, "--model"},
+				{http.StatusUnauthorized, authHint},
+				{http.StatusForbidden, authHint},
+				{http.StatusNotFound, "--model"},
+				{http.StatusRequestTimeout, "--compact"},
+				{http.StatusRequestEntityTooLarge, "--compact"},
+				{http.StatusTooManyRequests, "rate limit"},
+				{http.StatusInternalServerError, serverHint},
+				{http.StatusServiceUnavailable, serverHint},
+			} {
+				calls := 0
+				text, err := req.Send(context.Background(), lookup, roundTrip(func(*http.Request) (*http.Response, error) {
+					calls++
+					res := httpReply(st.code, "private-body")
+					res.Header.Set("X-Request-Id", "private-req-id")
+					return res, nil
+				}))
+				if err == nil || text != "" || calls != 1 {
+					t.Fatalf("status %d: expected single error, got text=%q calls=%d err=%v", st.code, text, calls, err)
+				}
+				msg := err.Error()
+				if !strings.Contains(msg, st.want) {
+					t.Fatalf("status %d (%s): want %q in %q", st.code, p.name, st.want, msg)
+				}
+				for _, secret := range []string{"private-key", "private-body", "private-req-id"} {
+					if strings.Contains(msg, secret) {
+						t.Fatalf("status %d (%s): leaked %q in %q", st.code, p.name, secret, msg)
+					}
+				}
+			}
+			calls := 0
+			_, err = req.Send(context.Background(), lookup, roundTrip(func(*http.Request) (*http.Response, error) {
+				calls++
+				res := httpReply(http.StatusTemporaryRedirect, "private-body")
+				res.Header.Set("Location", "https://example.invalid/")
+				res.Header.Set("X-Request-Id", "private-req-id")
+				return res, nil
+			}))
+			if err == nil || calls != 1 || err.Error() != "provider returned HTTP 307" {
+				t.Fatalf("redirect: got calls=%d err=%v", calls, err)
+			}
+		})
+	}
+}
