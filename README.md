@@ -1,12 +1,5 @@
 # KubeMask
 
-<a href="assets/kubemask.svg"><img align="left" src="assets/kubemask.png" width="108" height="108" alt="KubeMask, a cube wearing a diving mask and snorkel"></a>
-**KubeMask is your privacy layer between AI assistants and Kubernetes**
-
-KubeMask shows why a Service selects no Pods. It recreates the mismatch with fictional names and labels. You can share the example with an AI assistant and keep your production YAML private.
-
-KubeMask works offline by default. You can try it without a cluster, kubeconfig or AI account.
-
 [![Latest release](https://img.shields.io/github/v/release/wonderg/kubemask)](https://github.com/wonderg/kubemask/releases/latest)
 [![Go Reference](https://pkg.go.dev/badge/github.com/wonderg/kubemask/pkg/kubemask.svg)](https://pkg.go.dev/github.com/wonderg/kubemask/pkg/kubemask)
 [![Go version](https://img.shields.io/github/go-mod/go-version/wonderg/kubemask)](go.mod)
@@ -19,6 +12,13 @@ KubeMask works offline by default. You can try it without a cluster, kubeconfig 
 
 [![Help wanted](https://img.shields.io/github/issues/wonderg/kubemask/help%20wanted?label=help%20wanted&color=008672)](https://github.com/wonderg/kubemask/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22)
 [![Good first issues](https://img.shields.io/github/issues/wonderg/kubemask/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/wonderg/kubemask/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+
+<a href="assets/kubemask.svg"><img align="left" src="assets/kubemask.png" width="108" height="108" alt="KubeMask, a cube wearing a diving mask and snorkel"></a>
+**KubeMask is your privacy layer between AI assistants and Kubernetes**
+
+KubeMask shows why a Service selects no Pods. It recreates the mismatch with fictional names and labels. You can share the example with an AI assistant and keep your production YAML private.
+
+KubeMask works offline by default. You can try it without a cluster, kubeconfig or AI account.
 
 ![](assets/chat.gif)
 
