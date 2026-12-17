@@ -20,6 +20,7 @@
 
 ### Fixed
 
+- `--usage` now includes the cached and reasoning token counts that the OpenAI Responses API reports in its nested usage details, without adding them to the reported total. [#111](https://github.com/wonderg/kubemask/issues/111)
 - When `chat --session` reads a manifest from stdin, it reminds you on stderr to save the exact input privately for `decode`. [#99](https://github.com/wonderg/kubemask/issues/99)
 
 ## [v0.6.1](https://github.com/wonderg/kubemask/releases/tag/v0.6.1) — 2026-12-17

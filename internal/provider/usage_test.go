@@ -43,6 +43,11 @@ func TestVerifiedPrompts(t *testing.T) {
 func TestCounterPrivacy(t *testing.T) {
 	for _, tc := range []struct{ name, data, want string }{
 		{"openai", `{"usage":{"input_tokens":0,"output_tokens":5,"total_tokens":5}}`, "input=0 output=5 total=5"},
+		{"openai", `{"usage":{"input_tokens":24,"input_tokens_details":{"cached_tokens":8},"output_tokens":10,"output_tokens_details":{"reasoning_tokens":3},"total_tokens":34}}`, "input=24 output=10 total=34 cached=8 thoughts=3"},
+		{"openai", `{"usage":{"input_tokens":24,"input_tokens_details":{"cached_tokens":0},"output_tokens":10,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":34}}`, "input=24 output=10 total=34 cached=0 thoughts=0"},
+		{"openai", `{"usage":{"input_tokens":24,"output_tokens":10,"total_tokens":34}}`, "input=24 output=10 total=34"},
+		{"openai", `{"usage":null}`, "unavailable"},
+		{"openai", `{"usage":{"input_tokens":24,"input_tokens_details":{"cached_tokens":"private-marker"}}}`, "unavailable"},
 		{"anthropic", `{"usage":{"input_tokens":10,"output_tokens":3,"cache_read_input_tokens":9,"cache_creation_input_tokens":2}}`, "input=10 output=3 cache_read=9 cache_creation=2"},
 		{"gemini", `{"usageMetadata":{"promptTokenCount":19,"candidatesTokenCount":11,"totalTokenCount":34,"thoughtsTokenCount":4}}`, "input=19 output=11 total=34 thoughts=4"},
 		{"ollama", `{"prompt_eval_count":17,"eval_count":2}`, "input=17 output=2"},
