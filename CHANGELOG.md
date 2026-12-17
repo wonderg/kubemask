@@ -4,6 +4,10 @@
 
 ## [Unreleased](https://github.com/wonderg/kubemask/compare/v0.6.1...main)
 
+### Added
+
+- Load shell completions for Bash, Zsh, Fish or PowerShell with `kubemask completion <shell>`. [#27](https://github.com/wonderg/kubemask/issues/27)
+
 ## [v0.6.1](https://github.com/wonderg/kubemask/releases/tag/v0.6.1) — 2026-12-17
 
 ### Added

@@ -46,6 +46,24 @@ The other Pod runs the old release, but the Service cannot select Pods in a diff
 
 To update, run `brew upgrade wonderg/tap/kubemask`. For a manual installation, download the [release archives and checksums](https://github.com/wonderg/kubemask/releases/latest).
 
+### Shell completions
+
+Load completions for the current shell session:
+
+```sh
+# Bash
+source <(kubemask completion bash)
+# Zsh
+source <(kubemask completion zsh)
+# Fish
+kubemask completion fish | source
+```
+
+```powershell
+# PowerShell
+kubemask completion powershell | Out-String | Invoke-Expression
+```
+
 ## Use your own manifests
 
 Pass a rendered YAML or JSON file, or use `-` for stdin. Use `ask --masked` to keep aliases in terminal output.

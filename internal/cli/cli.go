@@ -29,7 +29,6 @@ func newCommand(env environment) *cobra.Command {
 		Use: "kubemask", Short: "Inspect a Service and share fictional selector examples",
 		SilenceUsage: true, SilenceErrors: true, Version: "0.6.1",
 	}
-	root.CompletionOptions.DisableDefaultCmd = true
 	var opts kubemask.Options
 	var file string
 	root.PersistentFlags().StringVar(&opts.Service, "service", "", "Service as namespace/name (infer when unique)")

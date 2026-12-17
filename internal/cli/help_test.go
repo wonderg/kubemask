@@ -68,3 +68,20 @@ func TestPromptFlagHelp(t *testing.T) {
 		t.Error("decode help should mark --session as required")
 	}
 }
+
+func TestShellCompletions(t *testing.T) {
+	for shell, marker := range map[string]string{
+		"bash":       "# bash completion",
+		"zsh":        "#compdef kubemask",
+		"fish":       "complete -c kubemask",
+		"powershell": "Register-ArgumentCompleter",
+	} {
+		out, _, err := execute(environment{}, "", "completion", shell)
+		if err != nil {
+			t.Fatalf("completion %s: %v", shell, err)
+		}
+		if !strings.Contains(out, marker) || !strings.Contains(out, "kubemask") {
+			t.Errorf("completion %s script missing %q", shell, marker)
+		}
+	}
+}
