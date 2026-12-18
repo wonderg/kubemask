@@ -153,6 +153,10 @@ type block struct {
 }
 
 type reply struct {
+	Status            string
+	IncompleteDetails struct {
+		Reason string
+	} `json:"incomplete_details"`
 	Output []struct {
 		Type    string
 		Content []block
@@ -178,6 +182,9 @@ func parse(name string, data []byte) (string, error) {
 	}
 	switch name {
 	case "openai":
+		if response.Status == "incomplete" {
+			return "", incompleteOpenAIError(response.IncompleteDetails.Reason)
+		}
 		for _, item := range response.Output {
 			if item.Type == "message" {
 				appendText(item.Content, "output_text")
@@ -235,6 +242,13 @@ func statusError(name, credential string, status int) error {
 		return fmt.Errorf("provider returned HTTP %d", status)
 	}
 	return fmt.Errorf("provider returned HTTP %d: %s", status, hint)
+}
+
+func incompleteOpenAIError(reason string) error {
+	if reason == "max_output_tokens" {
+		return errors.New("provider returned an incomplete response: output token limit reached")
+	}
+	return errors.New("provider returned an incomplete response")
 }
 
 // ReadReply accepts bounded, untrusted browser text and strips terminal controls.

@@ -225,6 +225,40 @@ func TestAskHTTPErrorHints(t *testing.T) {
 	}
 }
 
+func TestAskOpenAIIncompleteResponse(t *testing.T) {
+	calls := 0
+	env := environment{
+		getenv: func(string) string { return "private-key" },
+		transport: roundTrip(func(*http.Request) (*http.Response, error) {
+			calls++
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Body:       io.NopCloser(strings.NewReader(`{"status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"output":[{"type":"message","content":[{"type":"output_text","text":"private-partial"}]}]}`)),
+				Header:     make(http.Header),
+			}, nil
+		}),
+	}
+	out, errOut, err := execute(env, "", "ask", sample, "--provider", "openai", "--model", "example", "--send", "--yes")
+	if calls != 1 {
+		t.Fatalf("calls = %d, want 1", calls)
+	}
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	if out != "" || errOut != "" {
+		t.Fatalf("unexpected output: stdout=%q stderr=%q", out, errOut)
+	}
+	msg := err.Error()
+	if !strings.Contains(msg, "output token limit") {
+		t.Fatalf("want output token limit hint in %q", msg)
+	}
+	for _, secret := range []string{"private-partial", "max_output_tokens", "private-key"} {
+		if strings.Contains(msg, secret) {
+			t.Fatalf("leaked %q in %q", secret, msg)
+		}
+	}
+}
+
 func TestFlagErrors(t *testing.T) {
 	for _, args := range [][]string{
 		{"ask"}, {"ask", "not-found"}, {"ask", sample, "--yes"}, {"ask", sample, "--send"}, {"ask", sample, "--file", sample},

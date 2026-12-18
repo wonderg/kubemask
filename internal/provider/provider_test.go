@@ -188,3 +188,72 @@ func TestProviderHTTPStatusHints(t *testing.T) {
 		})
 	}
 }
+
+func TestOpenAIIncompleteResponse(t *testing.T) {
+	req, err := Prepare("openai", "model-1", kubemask.Example{Mismatch: "fictional input", Control: "fictional control"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lookup := func(string) string { return "private-key" }
+
+	for _, tc := range []struct {
+		name     string
+		body     string
+		wantText string
+		wantErr  string
+	}{
+		{
+			name:    "partial text with max_output_tokens",
+			body:    `{"status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"output":[{"type":"message","content":[{"type":"output_text","text":"private-partial"}]}]}`,
+			wantErr: "provider returned an incomplete response: output token limit reached",
+		},
+		{
+			name:    "no text with max_output_tokens",
+			body:    `{"status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"output":[]}`,
+			wantErr: "provider returned an incomplete response: output token limit reached",
+		},
+		{
+			name:    "unknown reason",
+			body:    `{"status":"incomplete","incomplete_details":{"reason":"private-reason"},"output":[{"type":"message","content":[{"type":"output_text","text":"private-partial"}]}]}`,
+			wantErr: "provider returned an incomplete response",
+		},
+		{
+			name:     "completed response",
+			body:     `{"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"completed answer"}]}]}`,
+			wantText: "completed answer",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := 0
+			text, err := req.Send(context.Background(), lookup, roundTrip(func(*http.Request) (*http.Response, error) {
+				calls++
+				return httpReply(http.StatusOK, tc.body), nil
+			}))
+			if calls != 1 {
+				t.Fatalf("calls = %d, want 1", calls)
+			}
+			if tc.wantErr != "" {
+				if err == nil || text != "" || err.Error() != tc.wantErr {
+					t.Fatalf("got text=%q err=%v, want err=%q", text, err, tc.wantErr)
+				}
+				return
+			}
+			if err != nil || text != tc.wantText {
+				t.Fatalf("got text=%q err=%v, want text=%q", text, err, tc.wantText)
+			}
+		})
+	}
+
+	other, err := Prepare("ollama", "model-1", kubemask.Example{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	text, err := other.Send(context.Background(), nil, roundTrip(func(*http.Request) (*http.Response, error) {
+		calls++
+		return httpReply(http.StatusOK, `{"status":"incomplete","message":{"content":"ollama answer"}}`), nil
+	}))
+	if calls != 1 || err != nil || text != "ollama answer" {
+		t.Fatalf("ollama: calls=%d text=%q err=%v", calls, text, err)
+	}
+}
