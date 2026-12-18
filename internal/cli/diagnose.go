@@ -47,6 +47,8 @@ func (r *inspection) explain() {
 	add := func(what string, n int, next string) { r.Findings = append(r.Findings, finding{what, n, next}) }
 	if r.Templates.AllScaledToZero && r.Selection.Status == "zero_matches" {
 		add("Matching templates scaled to zero", r.Templates.Matching, "Check intended replica counts.")
+	} else if r.Scope == "supplied_objects" && r.Selection.Status == "zero_matches" && r.Selection.PodsExamined == 0 {
+		add("Pods supplied from the Service namespace", 0, "Include all Pods in the Service namespace in the input before comparing labels.")
 	} else if r.Selection.Status == "zero_matches" {
 		add("Matching Pods", 0, "Compare the Service selector with the intended workload template.")
 	}

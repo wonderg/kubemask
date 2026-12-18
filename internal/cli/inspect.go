@@ -254,6 +254,8 @@ func printReport(out io.Writer, r inspection) error {
 	switch {
 	case t.AllScaledToZero && s.Status == "zero_matches":
 		text += "Confirm the intended replica count before considering label changes.\n"
+	case r.Scope == "supplied_objects" && s.Status == "zero_matches" && s.PodsExamined == 0:
+		text += "No Pods from the Service namespace were supplied. Include all Pods in that namespace before comparing labels.\n"
 	case s.Status == "zero_matches":
 		text += "Check workload intent and the completeness of the Pod set before choosing a candidate.\n"
 	case s.Status == "matched":

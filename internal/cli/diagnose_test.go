@@ -160,3 +160,38 @@ func TestDiagnosticFindings(t *testing.T) {
 		t.Fatal(err, out)
 	}
 }
+
+func TestDiagnoseNoSuppliedPods(t *testing.T) {
+	const service = `{"kind":"Service","apiVersion":"v1","metadata":{"name":"cart","namespace":"lab"},"spec":{"selector":{"app":"web"}}}`
+	pod := func(namespace, app string) string {
+		return `{"kind":"Pod","apiVersion":"v1","metadata":{"name":"pod","namespace":"` + namespace + `","labels":{"app":"` + app + `"}},"spec":{"containers":[{}]}}`
+	}
+	list := func(items ...string) string {
+		return `{"kind":"List","apiVersion":"v1","items":[` + strings.Join(items, ",") + `]}`
+	}
+	noPods := "Pods supplied from the Service namespace  0. Include all Pods in the Service namespace in the input before comparing labels."
+	for _, tc := range []struct{ name, input, want, exclude string }{
+		{"service alone", list(service), noPods, "Compare the Service selector"},
+		{"pod in another namespace", list(service, pod("other", "web")), noPods, "Compare the Service selector"},
+		{"same-namespace mismatch", list(service, pod("lab", "other")), "Matching Pods  0. Compare the Service selector", "Pods supplied from the Service namespace"},
+		{"selectorless", list(strings.Replace(service, `"spec":{"selector":{"app":"web"}}`, `"spec":{}`, 1)), "Pod selector comparison does not apply", "Pods supplied from the Service namespace"},
+		{"external name", list(strings.Replace(service, `"spec":{`, `"spec":{"type":"ExternalName",`, 1)), "Pod selector comparison does not apply", "Pods supplied from the Service namespace"},
+	} {
+		out, diag, err := execute(environment{}, tc.input, "inspect", "-", "--diagnose")
+		if err != nil || diag != "" || !strings.Contains(out, tc.want) || strings.Contains(out, tc.exclude) {
+			t.Fatal(tc.name, err, diag, out)
+		}
+	}
+	// The selection status, JSON shape and --fail-on-zero behavior are unchanged.
+	out, diag, err := execute(environment{}, list(service), "inspect", "-", "--diagnose", "--fail-on-zero", "-o", "json")
+	if err == nil || diag != "" || !json.Valid([]byte(out)) ||
+		!strings.Contains(out, `"status":"zero_matches"`) || !strings.Contains(out, `"podsExamined":0`) ||
+		!strings.Contains(out, `"evidence":"Pods supplied from the Service namespace"`) {
+		t.Fatal(err, diag, out)
+	}
+	// Without --diagnose, the text report explains the empty input too.
+	out, diag, err = execute(environment{}, list(service), "inspect", "-")
+	if err != nil || diag != "" || !strings.Contains(out, "No Pods from the Service namespace were supplied.") {
+		t.Fatal(err, diag, out)
+	}
+}

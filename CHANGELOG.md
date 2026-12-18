@@ -21,6 +21,7 @@
 ### Fixed
 
 - When `chat --session` reads a manifest from stdin, it reminds you on stderr to save the exact input privately for `decode`. [#99](https://github.com/wonderg/kubemask/issues/99)
+- `inspect` on supplied objects with no Pods from the Service namespace now says so and suggests including all Pods in that namespace, instead of only suggesting a label comparison. [#115](https://github.com/wonderg/kubemask/issues/115)
 
 ## [v0.6.1](https://github.com/wonderg/kubemask/releases/tag/v0.6.1) — 2026-12-17
 
