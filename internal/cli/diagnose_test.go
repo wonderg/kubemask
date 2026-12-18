@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -194,4 +195,152 @@ func TestDiagnoseNoSuppliedPods(t *testing.T) {
 	if err != nil || diag != "" || !strings.Contains(out, "No Pods from the Service namespace were supplied.") {
 		t.Fatal(err, diag, out)
 	}
+}
+
+func TestDiagnoseNamedTargetPorts(t *testing.T) {
+	manifest := func(ports, pods string) string {
+		return `{"kind":"List","apiVersion":"v1","items":[` +
+			`{"kind":"Service","apiVersion":"v1","metadata":{"name":"private-svc","namespace":"private-ns"},"spec":{"selector":{"app":"web"},"ports":` + ports + `}},` +
+			pods + `]}`
+	}
+	pod := func(name, spec string) string {
+		return `{"kind":"Pod","apiVersion":"v1","metadata":{"name":"` + name + `","namespace":"private-ns","labels":{"app":"web"}},"spec":` + spec + `,"status":{"phase":"Running","conditions":[{"type":"Ready","status":"True"}]}}`
+	}
+	httpSvc := `[{"name":"web","port":80,"targetPort":"http"}]`
+	udpSvc := `[{"name":"web","port":80,"protocol":"UDP","targetPort":"http"}]`
+	multiSvc := `[{"name":"web","port":80,"targetPort":"http"},{"name":"rpc","port":90,"targetPort":"grpc"}]`
+	httpPod := pod("private-pod-http", `{"containers":[{"name":"app","ports":[{"name":"http","containerPort":8080}]}]}`)
+	otherPod := pod("private-pod-other", `{"containers":[{"name":"app","ports":[{"name":"metrics","containerPort":9090}]}]}`)
+	emptyPod := pod("private-pod-empty", `{}`)
+
+	type wantFinding struct {
+		evidence string
+		count    int
+		next     string
+	}
+
+	for _, tc := range []struct {
+		name         string
+		input        string
+		wantFindings []wantFinding
+		avoid        []string
+	}{
+		{
+			name:         "missing named target",
+			input:        manifest(httpSvc, otherPod),
+			wantFindings: []wantFinding{{evidence: "Service ports missing named targets", count: 1, next: "Check the Service target port name and protocol against Pod container ports."}},
+			avoid:        []string{"Service ports with unverified named targets"},
+		},
+		{
+			name:         "partially resolved target",
+			input:        manifest(httpSvc, httpPod+","+otherPod),
+			wantFindings: []wantFinding{{evidence: "Service ports missing named targets", count: 1}},
+			avoid:        []string{"Service ports with unverified named targets"},
+		},
+		{
+			name:         "protocol mismatch",
+			input:        manifest(udpSvc, httpPod),
+			wantFindings: []wantFinding{{evidence: "Service ports missing named targets", count: 1}},
+			avoid:        []string{"Service ports with unverified named targets"},
+		},
+		{
+			name:         "missing container spec",
+			input:        manifest(httpSvc, emptyPod),
+			wantFindings: []wantFinding{{evidence: "Service ports with unverified named targets", count: 1, next: "Check Pod container port definitions."}},
+			avoid:        []string{"Service ports missing named targets"},
+		},
+		{
+			name:  "resolved target",
+			input: manifest(httpSvc, httpPod),
+			avoid: []string{"Service ports missing named targets", "Service ports with unverified named targets"},
+		},
+		{
+			name:         "multiple missing ports",
+			input:        manifest(multiSvc, otherPod),
+			wantFindings: []wantFinding{{evidence: "Service ports missing named targets", count: 2}},
+			avoid:        []string{"Service ports with unverified named targets"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			textOut, diag, err := execute(environment{}, tc.input, "inspect", "-", "--diagnose")
+			if err != nil || diag != "" {
+				t.Fatalf("unexpected text execute error: err=%v diag=%q\n%s", err, diag, textOut)
+			}
+			if strings.Contains(textOut, "private") {
+				t.Fatalf("leaked private marker in text output:\n%s", textOut)
+			}
+			lines := strings.Split(textOut, "\n")
+			for _, want := range tc.wantFindings {
+				countStr := strconv.Itoa(want.count)
+				matchedLine := false
+				for _, line := range lines {
+					if idx := strings.Index(line, want.evidence); idx >= 0 {
+						rest := strings.TrimSpace(line[idx+len(want.evidence):])
+						if strings.HasPrefix(rest, countStr+".") {
+							matchedLine = true
+							break
+						}
+					}
+				}
+				if !matchedLine {
+					t.Fatalf("missing %q (count %d) in text output:\n%s", want.evidence, want.count, textOut)
+				}
+				if want.next != "" && !strings.Contains(textOut, want.next) {
+					t.Fatalf("missing %q in text output:\n%s", want.next, textOut)
+				}
+			}
+			for _, avoid := range tc.avoid {
+				if strings.Contains(textOut, avoid) {
+					t.Fatalf("unexpected %q in text output:\n%s", avoid, textOut)
+				}
+			}
+
+			jsonOut, diag, err := execute(environment{}, tc.input, "inspect", "-", "--diagnose", "-o", "json")
+			if err != nil || diag != "" {
+				t.Fatalf("unexpected json execute error: err=%v diag=%q\n%s", err, diag, jsonOut)
+			}
+			if strings.Contains(jsonOut, "private") {
+				t.Fatalf("leaked private marker in json output:\n%s", jsonOut)
+			}
+			var decoded struct {
+				Findings []struct {
+					Evidence string `json:"evidence"`
+					Count    int    `json:"count"`
+					Next     string `json:"nextCheck"`
+				} `json:"findings"`
+			}
+			if err := json.Unmarshal([]byte(jsonOut), &decoded); err != nil {
+				t.Fatalf("unmarshal json output: %v\n%s", err, jsonOut)
+			}
+			for _, want := range tc.wantFindings {
+				found := false
+				for _, f := range decoded.Findings {
+					if f.Evidence == want.evidence && f.Count == want.count && (want.next == "" || f.Next == want.next) {
+						found = true
+						break
+					}
+				}
+				if !found {
+					t.Fatalf("missing finding %+v in json output:\n%s", want, jsonOut)
+				}
+			}
+			for _, avoid := range tc.avoid {
+				for _, f := range decoded.Findings {
+					if f.Evidence == avoid {
+						t.Fatalf("unexpected finding %q in json output:\n%s", avoid, jsonOut)
+					}
+				}
+			}
+		})
+	}
+
+	t.Run("plain inspect unchanged", func(t *testing.T) {
+		plainOut, diag, err := execute(environment{}, manifest(httpSvc, otherPod), "inspect", "-")
+		if err != nil || diag != "" {
+			t.Fatalf("unexpected plain inspect error: err=%v diag=%q\n%s", err, diag, plainOut)
+		}
+		if strings.Contains(plainOut, "Service ports missing named targets") {
+			t.Fatalf("unexpected diagnosis finding in plain inspect output:\n%s", plainOut)
+		}
+	})
 }

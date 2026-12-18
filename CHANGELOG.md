@@ -18,6 +18,7 @@
 ### Changed
 
 - `ask --send` adds fixed hints for provider HTTP errors (`400`, `401`, `403`, `404`, `408`, `413`, `429` and `5xx`) without echoing response data or credentials. [#98](https://github.com/wonderg/kubemask/issues/98)
+- `inspect --diagnose` reports missing and unverified named target ports. [#114](https://github.com/wonderg/kubemask/issues/114)
 
 ### Fixed
 

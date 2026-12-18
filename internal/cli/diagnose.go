@@ -81,8 +81,23 @@ func (r *inspection) explain() {
 	if e.Status == "all_unready" || e.Status == "empty" || e.Status == "no_slices" {
 		add("Ready endpoints observed", 0, "Compare endpoint readiness with the Pod selection.")
 	}
+	var missingPorts, unknownPorts int
+	for _, p := range r.NamedPorts {
+		if p.Missing > 0 {
+			missingPorts++
+		}
+		if p.Unknown > 0 {
+			unknownPorts++
+		}
+	}
+	if missingPorts > 0 {
+		add("Service ports missing named targets", missingPorts, "Check the Service target port name and protocol against Pod container ports.")
+	}
 	if d.MissingStatusPods > 0 {
 		add("Pods missing container evidence", d.MissingStatusPods, "Repeat after container status becomes available.")
+	}
+	if unknownPorts > 0 {
+		add("Service ports with unverified named targets", unknownPorts, "Check Pod container port definitions.")
 	}
 	if r.Events != nil && r.Events.Warnings > 0 {
 		add("Related warning records", r.Events.Warnings, "Check whether the warning categories agree with current symptoms.")
