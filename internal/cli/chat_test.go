@@ -352,3 +352,53 @@ func TestPrivateIOFailures(t *testing.T) {
 		t.Fatal("changed session")
 	}
 }
+
+func TestChatOutputDirectoryChecks(t *testing.T) {
+	dir := t.TempDir()
+	session := filepath.Join(dir, "case.key")
+	missingDir := filepath.Join(dir, "missing")
+	missingOut := filepath.Join(missingDir, "prompt.txt")
+	regularParent := filepath.Join(dir, "regular")
+	if err := os.WriteFile(regularParent, []byte("original"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	fileParentOut := filepath.Join(regularParent, "prompt.txt")
+
+	for _, outPath := range []string{missingOut, fileParentOut} {
+		out, errOut, err := execute(environment{}, "", "chat", sample, "--session", session, "--out", outPath)
+		if err == nil || out != "" || errOut != "" {
+			t.Fatalf("%s: got out=%q errOut=%q err=%v", outPath, out, errOut, err)
+		}
+		if strings.Contains(err.Error(), dir) {
+			t.Fatalf("leaked path in %q", err.Error())
+		}
+		if _, err := os.Lstat(session); !os.IsNotExist(err) {
+			t.Fatalf("created session on failure for %s", outPath)
+		}
+	}
+	if _, err := os.Lstat(missingDir); !os.IsNotExist(err) {
+		t.Fatal("created missing directory")
+	}
+	if got, err := os.ReadFile(regularParent); err != nil || string(got) != "original" {
+		t.Fatal("modified regular parent")
+	}
+
+	if err := os.Mkdir(missingDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	out, errOut, err := execute(environment{}, "", "chat", sample, "--session", session, "--out", missingOut)
+	if err != nil || out != "" || errOut != "" {
+		t.Fatalf("retry failed: out=%q errOut=%q err=%v", out, errOut, err)
+	}
+	for _, path := range []string{session, missingOut} {
+		if _, err := os.Lstat(path); err != nil {
+			t.Fatalf("missing output %s: %v", path, err)
+		}
+	}
+
+	stdoutSession := filepath.Join(dir, "stdout.key")
+	out, errOut, err = execute(environment{}, "", "chat", sample, "--session", stdoutSession, "--out", "-")
+	if err != nil || errOut != "" || !strings.Contains(out, "kind: Service") {
+		t.Fatalf("stdout --out -: out=%q errOut=%q err=%v", out, errOut, err)
+	}
+}

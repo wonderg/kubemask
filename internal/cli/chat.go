@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 
 	"github.com/spf13/cobra"
 	"github.com/wonderg/kubemask/internal/provider"
@@ -102,8 +103,8 @@ func chatCommands(root *cobra.Command, file *string, opts *kubemask.Options, cha
 				return err
 			}
 			if output != "" && output != "-" {
-				if _, err := os.Lstat(output); !os.IsNotExist(err) || output == session {
-					return errors.New("choose a new prompt file separate from the local session")
+				if err := checkPromptOutput(output, session); err != nil {
+					return err
 				}
 			}
 			if session != "" {
@@ -122,6 +123,19 @@ func chatCommands(root *cobra.Command, file *string, opts *kubemask.Options, cha
 		}
 		root.AddCommand(c)
 	}
+}
+
+func checkPromptOutput(output, session string) error {
+	if output == session {
+		return errors.New("choose a new prompt file separate from the local session")
+	}
+	if info, err := os.Stat(filepath.Dir(output)); err != nil || !info.IsDir() {
+		return errors.New("prompt output directory does not exist")
+	}
+	if _, err := os.Lstat(output); !os.IsNotExist(err) {
+		return errors.New("choose a new prompt file separate from the local session")
+	}
+	return nil
 }
 
 func writePrivate(path string, data []byte) error {
