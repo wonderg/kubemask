@@ -83,8 +83,12 @@ func TestRefuseInvalidConfiguration(t *testing.T) {
 			t.Fatal("invalid model accepted")
 		}
 	}
-	if _, err := Prepare("other", "model", kubemask.Example{}); err == nil {
-		t.Fatal("bad provider accepted")
+	for _, model := range []string{"", "model", "a/b"} {
+		_, err := Prepare("unknown-provider-marker", model, kubemask.Example{})
+		want := "unknown provider: use demo, codex, claude, openai, anthropic, gemini, deepseek or ollama"
+		if err == nil || err.Error() != want {
+			t.Fatalf("model %q: got %v, want %q", model, err, want)
+		}
 	}
 	r, _ := Prepare("openai", "model", kubemask.Example{})
 	_, err := r.Send(context.Background(), func(string) string { return "" }, roundTrip(func(*http.Request) (*http.Response, error) { t.Fatal("request without key"); return nil, nil }))

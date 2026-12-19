@@ -98,6 +98,37 @@ func TestProviderPreviewsArePrivate(t *testing.T) {
 	}
 }
 
+func TestUnknownProviderStopsBeforeSend(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("PATH", home)
+	for _, name := range []string{"codex", "claude", "opneai"} {
+		if err := os.WriteFile(filepath.Join(home, name), []byte("#!/bin/sh\n: > \"$HOME/launched\"\n"), 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	env := environment{
+		getenv: func(string) string { t.Fatal("unexpected credential lookup"); return "" },
+		transport: roundTrip(func(*http.Request) (*http.Response, error) {
+			t.Fatal("unexpected network request")
+			return nil, nil
+		}),
+	}
+	for _, model := range []string{"", "example", "a/b"} {
+		args := []string{"ask", sample, "--provider", "opneai", "--send", "--yes"}
+		if model != "" {
+			args = append(args, "--model", model)
+		}
+		out, diagnostics, err := execute(env, "", args...)
+		if err == nil || !strings.HasPrefix(err.Error(), "unknown provider:") || out != "" || diagnostics != "" {
+			t.Fatalf("model %q: got output %q, diagnostics %q, error %v", model, out, diagnostics, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(home, "launched")); !os.IsNotExist(err) {
+		t.Fatal("expected no client launch", err)
+	}
+}
+
 func TestOffline(t *testing.T) {
 	for _, args := range [][]string{
 		{"ask", sample, "--masked"},

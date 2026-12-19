@@ -23,6 +23,7 @@
 
 ### Fixed
 
+- `ask` now reports an unknown `--provider` before asking for a model ID. [#108](https://github.com/wonderg/kubemask/issues/108)
 - `chat --session --out` now checks that the prompt output directory exists before creating the session file. [#110](https://github.com/wonderg/kubemask/issues/110)
 - `ask --send` now fails with a fixed error instead of printing partial text when OpenAI returns an incomplete response, and notes the output token limit when `max_output_tokens` is reported. [#112](https://github.com/wonderg/kubemask/issues/112)
 - `--usage` now includes the cached and reasoning token counts that the OpenAI Responses API reports in its nested usage details, without adding them to the reported total. [#111](https://github.com/wonderg/kubemask/issues/111)
