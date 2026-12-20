@@ -61,7 +61,7 @@ To update, run `brew upgrade wonderg/tap/kubemask`. For a manual installation, d
 
 ### Shell completions
 
-This command is available in [builds from source](#build-from-source) after v0.6.1. Run the command for your shell to load completions for the current session.
+KubeMask v0.7.0 and later include shell completions. Run the command for your shell to load them for the current session.
 
 ```sh
 # Bash
@@ -405,7 +405,7 @@ Use the tag for the version you installed.
 ```sh
 gh attestation verify "$(command -v kubemask)" --repo wonderg/kubemask \
   --signer-workflow wonderg/kubemask/.github/workflows/ci.yml \
-  --source-ref refs/tags/v0.6.1 --deny-self-hosted-runners
+  --source-ref refs/tags/v0.7.0 --deny-self-hosted-runners
 ```
 
 The [verification guide](SECURITY.md#verify-a-release) explains how to check the archives and what each check covers.

@@ -32,7 +32,7 @@ func New() *cobra.Command {
 func newCommand(env environment) *cobra.Command {
 	root := &cobra.Command{
 		Use: "kubemask", Short: "Inspect a Service and share fictional selector examples",
-		SilenceUsage: true, SilenceErrors: true, Version: "0.6.1",
+		SilenceUsage: true, SilenceErrors: true, Version: "0.7.0",
 	}
 	var opts kubemask.Options
 	var file string

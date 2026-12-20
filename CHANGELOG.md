@@ -2,19 +2,21 @@
 
 [Download a release](https://github.com/wonderg/kubemask/releases) · [Verify a download](SECURITY.md#verify-a-release)
 
-## [Unreleased](https://github.com/wonderg/kubemask/compare/v0.6.1...main)
+## [Unreleased](https://github.com/wonderg/kubemask/compare/v0.7.0...main)
+
+## [v0.7.0](https://github.com/wonderg/kubemask/releases/tag/v0.7.0) — 2026-12-20
 
 ### Added
 
-- Send the fictional comparison to DeepSeek with `ask --provider deepseek --model deepseek-flash`, previewing the exact request before `--send` reads `DEEPSEEK_API_KEY`. Thinking is disabled, any reasoning content is discarded, and a reply cut off by the output limit fails instead of printing partial text. [#60](https://github.com/wonderg/kubemask/issues/60)
+- Preview a fictional comparison for DeepSeek with `kubemask ask examples/input.yaml --provider deepseek --model deepseek-flash`. Only `--send` uses `DEEPSEEK_API_KEY`. KubeMask disables thinking, discards reasoning content and rejects replies that hit the output limit. [#60](https://github.com/wonderg/kubemask/issues/60)
 - [Try the offline kubectl plugin](docs/kubectl-plugin.md) with the existing binary and compare file and stdin output. [#116](https://github.com/wonderg/kubemask/issues/116)
 - Run `kubemask <command> --help` for `ask`, `chat`, `decode`, `inspect` or `reproduce` to try an offline example with `examples/input.yaml`. [#31](https://github.com/wonderg/kubemask/issues/31)
-- Run `kubemask version` to see the source revision and whether the checkout had local changes at build time, when the build includes this information. [#103](https://github.com/wonderg/kubemask/issues/103)
+- Run `kubemask version` to see the Git revision and whether the build used a modified checkout, when available. [#103](https://github.com/wonderg/kubemask/issues/103)
 - Load shell completions for Bash, Zsh, Fish or PowerShell with `kubemask completion <shell>`. [#27](https://github.com/wonderg/kubemask/issues/27)
 - The [feedback guide](README.md#report-a-bug-or-request-a-feature) explains what to include in public issues and where to send sensitive reports. [#89](https://github.com/wonderg/kubemask/issues/89)
 - [Review guidance](CONTRIBUTING.md#requesting-a-review) explains how to request independent review and identify the three pull request checks. [#84](https://github.com/wonderg/kubemask/issues/84) · [#85](https://github.com/wonderg/kubemask/issues/85)
 - GitHub Actions publishes the [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/wonderg/kubemask) on pushes to `main` and weekly. Only the Scorecard job requests an identity token for publication.
-- Contributors can read a short [test policy](CONTRIBUTING.md#test-policy) in CONTRIBUTING.md: when bug fixes and new behavior need regression tests, how to justify a case where an automated test is impractical, and how to run the offline session help checks. [#87](https://github.com/wonderg/kubemask/issues/87)
+- The [test policy](CONTRIBUTING.md#test-policy) explains when to add regression tests, how to document exceptions and how to run offline session help checks. [#87](https://github.com/wonderg/kubemask/issues/87)
 
 ### Changed
 
@@ -25,12 +27,12 @@
 
 - `inspect --live` skips empty ReplicaSets that no Pod references as its controller. Limit errors show counts by kind without names or labels. They suggest omitting `--workloads` only if the remaining objects fit both limits. [#96](https://github.com/wonderg/kubemask/issues/96)
 - `ask` now reports an unknown `--provider` before asking for a model ID. [#108](https://github.com/wonderg/kubemask/issues/108)
-- An over-budget `--compact` prompt no longer suggests trying `--compact` again; it points at `--max-input-tokens` instead. [#109](https://github.com/wonderg/kubemask/issues/109)
+- If a compact prompt exceeds the input budget, `chat` and `ask` suggest increasing `--max-input-tokens`. [#109](https://github.com/wonderg/kubemask/issues/109)
 - `chat --session --out` now checks that the prompt output directory exists before creating the session file. [#110](https://github.com/wonderg/kubemask/issues/110)
-- `ask --send` now fails with a fixed error instead of printing partial text when OpenAI returns an incomplete response, and notes the output token limit when `max_output_tokens` is reported. [#112](https://github.com/wonderg/kubemask/issues/112)
-- `--usage` now includes the cached and reasoning token counts that the OpenAI Responses API reports in its nested usage details, without adding them to the reported total. [#111](https://github.com/wonderg/kubemask/issues/111)
+- `ask --send` rejects incomplete OpenAI responses without printing partial text. The error identifies the output token limit when OpenAI reports `max_output_tokens`. [#112](https://github.com/wonderg/kubemask/issues/112)
+- `--usage` shows cached and reasoning tokens from the OpenAI Responses API without counting them twice. [#111](https://github.com/wonderg/kubemask/issues/111)
 - When `chat --session` reads a manifest from stdin, it reminds you on stderr to save the exact input privately for `decode`. [#99](https://github.com/wonderg/kubemask/issues/99)
-- `inspect` on supplied objects with no Pods from the Service namespace now says so and suggests including all Pods in that namespace, instead of only suggesting a label comparison. [#115](https://github.com/wonderg/kubemask/issues/115)
+- If the input has no Pods from the Service namespace, `inspect` tells you to include all Pods in that namespace. [#115](https://github.com/wonderg/kubemask/issues/115)
 
 ## [v0.6.1](https://github.com/wonderg/kubemask/releases/tag/v0.6.1) — 2026-12-17
 
