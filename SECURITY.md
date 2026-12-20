@@ -7,7 +7,7 @@ Starting with v0.2.0, GitHub Actions signs [build provenance](https://docs.githu
 After installing from Homebrew, use a current [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) to check the installed executable. Set the tag to the version you installed.
 
 ```sh
-tag=v0.6.1
+tag=v0.7.0
 gh attestation verify "$(command -v kubemask)" \
   --repo wonderg/kubemask \
   --signer-workflow wonderg/kubemask/.github/workflows/ci.yml \
@@ -18,7 +18,7 @@ To verify the published files before extracting anything, run these commands fro
 
 ```sh
 set -e
-tag=v0.6.1
+tag=v0.7.0
 gh release download "$tag" --repo wonderg/kubemask
 for file in *.tar.gz checksums.txt sbom.cdx.json; do
   gh attestation verify "$file" --bundle provenance.jsonl \
