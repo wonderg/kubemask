@@ -160,7 +160,7 @@ func Collect(ctx context.Context, cluster, service string, options CollectOption
 func projectCollected(objects []Object, workloadsIncluded bool) (io.Reader, error) {
 	objects = dropEmptyReplicaSets(objects)
 	if len(objects) > maxProjectedObjects {
-		suggest := workloadsIncluded && len(dropWorkloads(objects)) <= maxProjectedObjects
+		suggest := workloadsIncluded && fitsWithoutWorkloads(objects)
 		return nil, liveLimitError(fmt.Sprintf("%d objects", maxProjectedObjects), 0, objects, suggest)
 	}
 	input, err := Project(objects)
@@ -168,12 +168,7 @@ func projectCollected(objects []Object, workloadsIncluded bool) (io.Reader, erro
 		return nil, err
 	}
 	if p := input.(*Projection); len(p.data) > maxProjectedBytes {
-		suggest := false
-		if workloadsIncluded {
-			if base, err := Project(dropWorkloads(objects)); err == nil && len(base.(*Projection).data) <= maxProjectedBytes {
-				suggest = true
-			}
-		}
+		suggest := workloadsIncluded && fitsWithoutWorkloads(objects)
 		return nil, liveLimitError(fmt.Sprintf("%d MiB", maxProjectedBytes>>20), len(p.data), objects, suggest)
 	}
 	return input, nil
@@ -204,16 +199,20 @@ func dropEmptyReplicaSets(objects []Object) []Object {
 	return kept
 }
 
-func dropWorkloads(objects []Object) []Object {
-	kept := make([]Object, 0, len(objects))
+func fitsWithoutWorkloads(objects []Object) bool {
+	kept := make([]Object, 0, min(len(objects), maxProjectedObjects))
 	for _, o := range objects {
 		switch o.Kind {
 		case "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet":
 			continue
 		}
+		if len(kept) == maxProjectedObjects {
+			return false
+		}
 		kept = append(kept, o)
 	}
-	return kept
+	base, err := Project(kept)
+	return err == nil && len(base.(*Projection).data) <= maxProjectedBytes
 }
 
 func liveLimitError(limit string, size int, objects []Object, retryWithoutWorkloads bool) error {

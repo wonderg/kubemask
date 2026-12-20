@@ -38,6 +38,9 @@ func (p promptOptions) build(cmd *cobra.Command, x kubemask.Example) (provider.P
 		}
 	}
 	if p.budget > 0 && provider.Estimate(prompt.Text()) > p.budget {
+		if p.compact {
+			return provider.Prompt{}, errors.New("estimated compact prompt exceeds input budget, increase --max-input-tokens")
+		}
 		return provider.Prompt{}, errors.New("estimated prompt exceeds input budget, try --compact or increase --max-input-tokens")
 	}
 	return prompt, nil

@@ -133,6 +133,20 @@ func TestProjectCollectedLimits(t *testing.T) {
 		_, err := projectCollected(objects, true)
 		checkErr(t, err, []string{"1024 objects", "1100 retained", "Pod=99", "ReplicaSet=1000", "Service=1", "Retry without --workloads"}, []string{"private-"})
 	})
+	t.Run("removing workloads fixes the count but not the byte limit", func(t *testing.T) {
+		base := addPods([]Object{baseSvc()}, maxProjectedObjects-1)
+		labels := make(map[string]string)
+		for i := range 60 {
+			labels[fmt.Sprintf("private-key-%d", i)] = strings.Repeat("a", 60)
+		}
+		for i := 1; i < len(base); i++ {
+			base[i].Metadata.Labels = labels
+		}
+		_, err := projectCollected(base, false)
+		checkErr(t, err, []string{"4 MiB"}, []string{"private-", "--workloads"})
+		_, err = projectCollected(addRS(base, 1, 1), true)
+		checkErr(t, err, []string{"1024 objects", "ReplicaSet=1"}, []string{"private-", "--workloads"})
+	})
 	t.Run("empty ReplicaSets filtered under limit", func(t *testing.T) {
 		r, err := projectCollected(addRS([]Object{baseSvc()}, 1100, 0), true)
 		if err != nil {
