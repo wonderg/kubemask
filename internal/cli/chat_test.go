@@ -329,6 +329,31 @@ func TestBudgetExactThreshold(t *testing.T) {
 	}
 }
 
+func TestOverBudgetHintMatchesCompact(t *testing.T) {
+	for _, args := range [][]string{
+		{"chat", sample, "--compact", "--usage", "--max-input-tokens", "1"},
+		{"ask", sample, "--provider", "openai", "--model", "example", "--compact", "--usage", "--max-input-tokens", "1"},
+	} {
+		out, stats, err := execute(environment{}, "", args...)
+		if err == nil || out != "" || !strings.Contains(err.Error(), "compact prompt exceeds") ||
+			!strings.Contains(err.Error(), "--max-input-tokens") || strings.Contains(err.Error(), "try --compact") {
+			t.Fatal(args, out, err)
+		}
+		if !strings.Contains(stats, "estimated") {
+			t.Fatal(args, "usage estimate missing from stderr", stats)
+		}
+	}
+	for _, args := range [][]string{
+		{"chat", sample, "--max-input-tokens", "1"},
+		{"ask", sample, "--provider", "openai", "--model", "example", "--max-input-tokens", "1"},
+	} {
+		out, _, err := execute(environment{}, "", args...)
+		if err == nil || out != "" || !strings.Contains(err.Error(), "try --compact") {
+			t.Fatal(args, out, err)
+		}
+	}
+}
+
 func TestPrivateIOFailures(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session")
 	if err := os.WriteFile(path, []byte("original"), 0600); err != nil {
