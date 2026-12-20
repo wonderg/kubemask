@@ -35,7 +35,9 @@ Stop if verification fails. Homebrew checks the archive's SHA-256 digest. The co
 
 ## What the library checks establish
 
-1. **Upstream identity.** [The source policy](scripts/sources.json) pins every direct and indirect requirement to its exact version and Git commit. CI checks the release tag still points to that commit, requires a [GitHub-verified commit signature](https://docs.github.com/en/rest/git/commits#get-a-commit), and checks every file shipped in the module archive against the Git tree. It rejects missing evidence, moved tags and module replacements.
+The source policy link opens the current `main` branch. For a specific release, select its tag on GitHub.
+
+1. **Upstream identity.** [The source policy](https://github.com/wonderg/kubemask/blob/main/scripts/sources.json) pins every direct and indirect requirement to its exact version and Git commit. CI checks the release tag still points to that commit, requires a [GitHub-verified commit signature](https://docs.github.com/en/rest/git/commits#get-a-commit), and checks every file shipped in the module archive against the Git tree. It rejects missing evidence, moved tags and module replacements.
 2. **Module integrity.** A separate download with an empty module cache and no project checksum file forces Go to consult [its signed checksum database](https://go.dev/ref/mod#checksum-database). Both the module source and `go.mod` sums must match the committed `go.sum`. The build also runs `go mod verify`.
 3. **Binary contents.** For each target, CI checks the actual Go build information, including every linked module's name, version and checksum, the expected Go toolchain, platform, Git revision, clean working tree and disabled cgo. It compares the bytes in the archive with the checked executable. `sbom.cdx.json` records the common linked Go module set and source references.
 4. **Known vulnerabilities.** CI runs `govulncheck` on the source and all four binaries, including a weekly rescan. Pull requests also run dependency review. The repository uses CodeQL, Dependabot alerts, secret scanning and push protection.

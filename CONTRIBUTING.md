@@ -69,7 +69,7 @@ After changing behavior, permissions, dependencies or tests, summarize the chang
 
 Use the checks for the PR merge commit: `pull_request / lint`, `pull_request / test` and `pull_request / dependency-review`. Checks with a `push /` prefix cover the branch commit separately. If a check is cancelled, rerun it. If a check is missing, check the Actions tab for a pending approval or merge conflict before requesting a rerun.
 
-The `lint` job checks Go, shell scripts and GitHub Actions. CI verifies the SHA-256 digest of each linter archive before running it. See [the installer](scripts/install-ci-linters.sh) for the exact versions. On your machine, install the tools for your platform and run these commands from the repository root.
+The `lint` job checks Go, shell scripts and GitHub Actions. CI verifies the SHA-256 digest of each linter archive before running it. See [the installer](https://github.com/wonderg/kubemask/blob/main/scripts/install-ci-linters.sh) for the exact versions. On your machine, install the tools for your platform and run these commands from the repository root.
 
 ```sh
 golangci-lint run ./...
@@ -78,7 +78,7 @@ shellcheck scripts/*.sh
 zizmor --offline .github/workflows
 ```
 
-The `test` job checks [provider previews](internal/cli/cli_test.go) with fictional data. It also fuzzes the selector logic for 15 seconds. To reproduce that step, run `go test -run='^$' -fuzz='^FuzzReproduce$' -fuzztime=15s -parallel=2 ./pkg/kubemask`.
+The `test` job checks [provider previews](https://github.com/wonderg/kubemask/blob/main/internal/cli/cli_test.go) with fictional data. It also fuzzes the selector logic for 15 seconds. To reproduce that step, run `go test -run='^$' -fuzz='^FuzzReproduce$' -fuzztime=15s -parallel=2 ./pkg/kubemask`.
 
 On pull requests, the job summary highlights Go blocks that overlap changed lines and received no test coverage. These are review hints. The report uses local Git history and the Go coverage profile. It sends no source or coverage data to an external review service.
 

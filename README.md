@@ -2,7 +2,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/wonderg/kubemask)](https://github.com/wonderg/kubemask/releases/latest)
 [![Go Reference](https://pkg.go.dev/badge/github.com/wonderg/kubemask/pkg/kubemask.svg)](https://pkg.go.dev/github.com/wonderg/kubemask/pkg/kubemask)
-[![Go version](https://img.shields.io/github/go-mod/go-version/wonderg/kubemask)](go.mod)
+[![Go version](https://img.shields.io/github/go-mod/go-version/wonderg/kubemask)](https://github.com/wonderg/kubemask/blob/main/go.mod)
 [![License](https://img.shields.io/github/license/wonderg/kubemask)](LICENSE)
 
 [![CI](https://github.com/wonderg/kubemask/actions/workflows/ci.yml/badge.svg)](https://github.com/wonderg/kubemask/actions/workflows/ci.yml)
@@ -270,7 +270,7 @@ For unattended requests, `--send --yes` skips confirmation. If you use stdin for
 
 ## Inspect a Service
 
-To try `kubectl kubemask inspect` with local files, see the [temporary kubectl plugin guide](docs/kubectl-plugin.md).
+To try `kubectl kubemask inspect` with local files, see the [temporary kubectl plugin guide](https://github.com/wonderg/kubemask/blob/main/docs/kubectl-plugin.md).
 
 Inspection requires v0.3.0 or later. The payments example has zero matches and one Pod with a different label value. The [fictional List](examples/list.yaml) shows a scaled-down Deployment and two equally close candidates.
 
@@ -318,7 +318,7 @@ Live inspection requires both `--context` and `--service namespace/name`. Use a 
 
 KubeMask uses only `kubectl get` for Kubernetes API requests. Kubernetes uses HTTP `GET` to [read a single object or list a collection](https://kubernetes.io/docs/reference/access-authn-authz/authorization/#request-verb-resource). Kubectl may also read API discovery information.
 
-The [collector](internal/kube/collect.go) needs these permissions in the Service namespace.
+The [collector](https://github.com/wonderg/kubemask/blob/main/internal/kube/collect.go) needs these permissions in the Service namespace.
 
 | When | Resources | Kubernetes RBAC verb |
 | --- | --- | --- |
