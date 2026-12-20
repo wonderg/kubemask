@@ -178,3 +178,24 @@ func TestProjectionReaderBoundaries(t *testing.T) {
 		t.Fatal("input read failure ignored")
 	}
 }
+
+func TestZeroReplicaSetOwnerResolution(t *testing.T) {
+	zero := 0
+	items := []kube.Object{
+		{APIVersion: "v1", Kind: "Service", Metadata: kube.Metadata{Namespace: "lab", Name: "shop"}, Spec: kube.Spec{Selector: map[string]any{"app": "cart", "tier": "api"}}},
+		{APIVersion: "v1", Kind: "Pod", Metadata: kube.Metadata{Namespace: "lab", Name: "pod-one", Labels: map[string]string{"app": "cart", "tier": "worker"}, Owners: []kube.Owner{{Controller: true, UID: "rs-uid"}}}},
+		{APIVersion: "apps/v1", Kind: "ReplicaSet", Metadata: kube.Metadata{Namespace: "lab", Name: "rs-zero", UID: "rs-uid", Owners: []kube.Owner{{Controller: true, UID: "dep-uid"}}}, Spec: kube.Spec{Replicas: &zero}, Status: kube.Status{Replicas: &zero}},
+		{APIVersion: "apps/v1", Kind: "Deployment", Metadata: kube.Metadata{Namespace: "lab", Name: "dep-one", UID: "dep-uid"}},
+	}
+	input, err := kube.Project(items)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := Inspect(input, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Candidates.NearestGroups != 1 || len(r.Candidates.Groups) != 1 || r.Candidates.Groups[0].Controllers != 1 || r.Candidates.Groups[0].Unresolved != 0 {
+		t.Fatalf("expected Pod owner to resolve through zero-replica ReplicaSet: %+v", r.Candidates)
+	}
+}

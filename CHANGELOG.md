@@ -23,6 +23,7 @@
 
 ### Fixed
 
+- `inspect --live` skips empty ReplicaSets that no Pod references as its controller. Limit errors show counts by kind without names or labels. They suggest omitting `--workloads` only if the remaining objects fit both limits. [#96](https://github.com/wonderg/kubemask/issues/96)
 - `ask` now reports an unknown `--provider` before asking for a model ID. [#108](https://github.com/wonderg/kubemask/issues/108)
 - An over-budget `--compact` prompt no longer suggests trying `--compact` again; it points at `--max-input-tokens` instead. [#109](https://github.com/wonderg/kubemask/issues/109)
 - `chat --session --out` now checks that the prompt output directory exists before creating the session file. [#110](https://github.com/wonderg/kubemask/issues/110)
