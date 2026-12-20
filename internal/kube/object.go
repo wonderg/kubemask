@@ -46,7 +46,7 @@ type Spec struct {
 	} `json:"template,omitzero"`
 }
 
-// Status captures Pod health and the desired size of a DaemonSet.
+// Status captures Pod health and workload replica counts.
 type Status struct {
 	Observed   int64             `json:"observedGeneration,omitempty"`
 	Regular    []ContainerStatus `json:"containerStatuses,omitempty"`
@@ -54,6 +54,7 @@ type Status struct {
 	Phase      string            `json:"phase,omitempty"`
 	Conditions []Condition       `json:"conditions,omitempty"`
 	Desired    *int              `json:"desiredNumberScheduled,omitempty"`
+	Replicas   *int              `json:"replicas,omitempty"`
 }
 
 // Condition represents one named Kubernetes status condition.

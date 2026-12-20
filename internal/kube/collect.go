@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os/exec"
 	"path/filepath"
@@ -24,6 +25,11 @@ type Collection struct {
 
 // CollectOptions enables additional read-only evidence groups.
 type CollectOptions struct{ Workloads, Endpoints, Events, Diagnose, Nodes bool }
+
+const (
+	maxProjectedObjects = 1024
+	maxProjectedBytes   = 4 << 20
+)
 
 var label = regexp.MustCompile("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
 
@@ -147,8 +153,92 @@ func Collect(ctx context.Context, cluster, service string, options CollectOption
 	}
 	slices.Sort(result.Nodes)
 	result.Nodes = slices.Compact(result.Nodes)
-	result.Input, err = Project(objects)
+	result.Input, err = projectCollected(objects, result.Templates == "observed")
 	return result, err
+}
+
+func projectCollected(objects []Object, workloadsIncluded bool) (io.Reader, error) {
+	objects = dropEmptyReplicaSets(objects)
+	if len(objects) > maxProjectedObjects {
+		suggest := workloadsIncluded && len(dropWorkloads(objects)) <= maxProjectedObjects
+		return nil, liveLimitError(fmt.Sprintf("%d objects", maxProjectedObjects), 0, objects, suggest)
+	}
+	input, err := Project(objects)
+	if err != nil {
+		return nil, err
+	}
+	if p := input.(*Projection); len(p.data) > maxProjectedBytes {
+		suggest := false
+		if workloadsIncluded {
+			if base, err := Project(dropWorkloads(objects)); err == nil && len(base.(*Projection).data) <= maxProjectedBytes {
+				suggest = true
+			}
+		}
+		return nil, liveLimitError(fmt.Sprintf("%d MiB", maxProjectedBytes>>20), len(p.data), objects, suggest)
+	}
+	return input, nil
+}
+
+func dropEmptyReplicaSets(objects []Object) []Object {
+	referenced := map[string]bool{}
+	for _, o := range objects {
+		if o.Kind != "Pod" {
+			continue
+		}
+		for _, ref := range o.Metadata.Owners {
+			if ref.Controller && ref.UID != "" {
+				referenced[ref.UID] = true
+			}
+		}
+	}
+	kept := make([]Object, 0, len(objects))
+	for _, o := range objects {
+		if o.Kind == "ReplicaSet" &&
+			o.Spec.Replicas != nil && *o.Spec.Replicas == 0 &&
+			o.Status.Replicas != nil && *o.Status.Replicas == 0 &&
+			!referenced[o.Metadata.UID] {
+			continue
+		}
+		kept = append(kept, o)
+	}
+	return kept
+}
+
+func dropWorkloads(objects []Object) []Object {
+	kept := make([]Object, 0, len(objects))
+	for _, o := range objects {
+		switch o.Kind {
+		case "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet":
+			continue
+		}
+		kept = append(kept, o)
+	}
+	return kept
+}
+
+func liveLimitError(limit string, size int, objects []Object, retryWithoutWorkloads bool) error {
+	counts := map[string]int{}
+	for _, o := range objects {
+		counts[o.Kind]++
+	}
+	kinds := make([]string, 0, len(counts))
+	for kind := range counts {
+		kinds = append(kinds, kind)
+	}
+	slices.Sort(kinds)
+	parts := make([]string, 0, len(kinds))
+	for _, kind := range kinds {
+		parts = append(parts, fmt.Sprintf("%s=%d", kind, counts[kind]))
+	}
+	detail := fmt.Sprintf("%d retained: %s", len(objects), strings.Join(parts, ", "))
+	if size > 0 {
+		detail = fmt.Sprintf("%d bytes, %s", size, detail)
+	}
+	msg := fmt.Sprintf("live inspection exceeds %s (%s)", limit, detail)
+	if retryWithoutWorkloads {
+		msg += ". Retry without --workloads"
+	}
+	return errors.New(msg)
 }
 
 // Limit data before JSON decoding, including unrelated Pod fields.

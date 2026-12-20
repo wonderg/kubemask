@@ -23,6 +23,7 @@
 
 ### Fixed
 
+- `inspect --live` now drops unreferenced empty ReplicaSets before projection and reports the limit, per-kind counts, and a `--workloads` retry hint when exceeded, without names or labels. [#96](https://github.com/wonderg/kubemask/issues/96)
 - `ask` now reports an unknown `--provider` before asking for a model ID. [#108](https://github.com/wonderg/kubemask/issues/108)
 - `chat --session --out` now checks that the prompt output directory exists before creating the session file. [#110](https://github.com/wonderg/kubemask/issues/110)
 - `ask --send` now fails with a fixed error instead of printing partial text when OpenAI returns an incomplete response, and notes the output token limit when `max_output_tokens` is reported. [#112](https://github.com/wonderg/kubemask/issues/112)
