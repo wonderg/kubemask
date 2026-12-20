@@ -2,6 +2,12 @@
 
 Use invented resource names and values in examples, tests and bug reports. Please include the CLI command, expected result and observed result. Avoid uploading real manifests or decoded output.
 
+## Describing KubeMask
+
+For a short description, use “KubeMask is your privacy layer between AI assistants and Kubernetes.”
+
+Keep specific problems, such as a Service selector mismatch, in examples and command descriptions. Explain what users can inspect locally and what they can share with an AI assistant. Check the [privacy limits](SECURITY.md#before-sharing) before describing what a prompt omits or reveals.
+
 ## Changelog
 
 When a change affects users or contributors, add a short entry under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) in the same PR. Explain what changed and any action needed to upgrade. Use the existing categories and link the relevant issue or PR when available. Skip internal changes that leave behavior and workflows unchanged.
@@ -72,7 +78,7 @@ shellcheck scripts/*.sh
 zizmor --offline .github/workflows
 ```
 
-The `test` job checks all six provider previews with synthetic data. It also fuzzes the selector logic for 15 seconds. To reproduce that step, run `go test -run='^$' -fuzz='^FuzzReproduce$' -fuzztime=15s -parallel=2 ./pkg/kubemask`.
+The `test` job checks [provider previews](internal/cli/cli_test.go) with fictional data. It also fuzzes the selector logic for 15 seconds. To reproduce that step, run `go test -run='^$' -fuzz='^FuzzReproduce$' -fuzztime=15s -parallel=2 ./pkg/kubemask`.
 
 On pull requests, the job summary highlights Go blocks that overlap changed lines and received no test coverage. These are review hints. The report uses local Git history and the Go coverage profile. It sends no source or coverage data to an external review service.
 

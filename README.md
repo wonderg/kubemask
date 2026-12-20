@@ -14,42 +14,53 @@
 [![Good first issues](https://img.shields.io/github/issues/wonderg/kubemask/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/wonderg/kubemask/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 
 <a href="assets/kubemask.svg"><img align="left" src="assets/kubemask.png" width="108" height="108" alt="KubeMask, a cube wearing a diving mask and snorkel"></a>
-**KubeMask is your privacy layer between AI assistants and Kubernetes**
+**KubeMask is your privacy layer between AI assistants and Kubernetes.**
 
-KubeMask shows why a Service selects no Pods. It recreates the mismatch with fictional names and labels. You can share the example with an AI assistant and keep your production YAML private.
+Pasting a manifest into an AI chat can expose internal names, private registry URLs and environment values. KubeMask helps you troubleshoot Kubernetes without sharing your production YAML.
 
-KubeMask works offline by default. You can try it without a cluster, kubeconfig or AI account.
+Inspect your resources locally. If you want AI help, review a fictional example before you share it. KubeMask restores names in the reply on your machine.
 
-![](assets/chat.gif)
+KubeMask works offline by default. Try the bundled examples without a cluster, kubeconfig or AI account.
 
-[Install with Homebrew](#install-with-homebrew) · [Use your own manifests](#use-your-own-manifests) · [Browser chat](#copy-a-prompt-into-a-browser-chat) · [Live inspection](#optional-read-only-collection)
+[Install with Homebrew](#install-with-homebrew) · [Local inspection](#inspect-a-service) · [Use your own manifests](#use-your-own-manifests) · [Browser chat](#copy-a-prompt-into-a-browser-chat) · [Live inspection](#optional-read-only-collection)
 
 ## Why KubeMask?
+
+**Local diagnostics.** Use [`inspect`](#inspect-a-service) to check Pod readiness, workload replicas, endpoints and named ports for a Service. Add [`--diagnose`](#diagnose-backend-health) to investigate container restarts and stalled rollouts. Inspection never sends a report to an AI provider.
+
+**Optional AI help.** KubeMask currently builds prompts for [Service and Pod label mismatches](#default-reproduction-case). [`chat`](#copy-a-prompt-into-a-browser-chat) prepares a prompt you can copy. With a provider selected, [`ask`](#use-your-codex-or-claude-code-login) previews the request. Only `ask --send` contacts the provider. [Check what the prompt reveals](SECURITY.md#before-sharing) before sharing it.
+
+**Kubernetes access is read-only.** Only [`inspect --live`](#optional-read-only-collection) contacts the Kubernetes API. You can include [Warning Events](#inspect-warning-events) and [Amazon EKS health](#optional-amazon-eks-health). KubeMask never applies YAML, edits labels, scales workloads or runs commands inside Pods.
+
+### How manual redaction can hide a bug
 
 In the [payments example](examples/input.yaml), the `payments-api` Service still selects `release=payments-v1`. The new Pod has `release=payments-v2`. If you replace both values with `REDACTED`, the selector appears to match.
 
 KubeMask gives each distinct value its own alias. It checks two examples locally. The first reproduces the mismatch. In the second, one Pod label changes and the selector matches.
 
+![Offline demo showing the payments example, a compact prompt and a simulated reply decoded locally.](assets/chat.gif)
+
+### What the AI provider sees
+
+If you send the prompt, the provider sees how the Service and Pod relate. Your YAML and alias map stay local. Each run uses fresh aliases, shown here in shortened form.
+
 <p align="center">
-  <a href="assets/flow.png"><img src="assets/flow.png" width="800" alt="KubeMask turns your local Kubernetes YAML into fictional examples. If you send them to Claude, GPT or Gemini, the provider replies with aliases. The alias map stays on your device, where KubeMask restores the original names."></a>
+  <a href="assets/flow.png"><img src="assets/flow.png" width="800" alt="KubeMask recreates the payments example with aliases. If you send the example to an AI provider, KubeMask uses the local alias map to restore names in the reply."></a>
 </p>
-
-The provider sees how the Service and Pod relate. Your YAML and alias map stay local. Each run uses fresh aliases, shown here in shortened form.
-
-**Kubernetes access is read-only.** Only [`inspect --live`](#optional-read-only-collection) contacts the Kubernetes API. KubeMask never applies YAML, edits labels, scales workloads or runs commands inside Pods.
 
 ## Install with Homebrew
 
-The [wonderg/tap](https://github.com/wonderg/homebrew-tap) formula supports macOS and Linux on ARM64 and x86-64. It includes the [payments example](examples/input.yaml), so you can try `kubemask ask` without cloning the repository.
+The [wonderg/tap](https://github.com/wonderg/homebrew-tap) formula supports macOS and Linux on ARM64 and x86-64. It includes two examples you can try offline.
 
 ```sh
 brew install wonderg/tap/kubemask
 kubemask --version
+kubemask inspect "$(brew --prefix kubemask)/share/kubemask/examples/list.yaml" --diagnose
 sample="$(brew --prefix kubemask)/share/kubemask/examples/input.yaml"
 kubemask ask "$sample"
 ```
 
-The offline answer uses names from the [fictional input](examples/input.yaml).
+`inspect` reports a [Deployment with zero desired replicas](examples/list.yaml). By default, `ask` explains the [payments example](examples/input.yaml) locally using the names in the file.
 
 ```text
 Service payments-api in checkout-prod selects no supplied Pods. Pod payments-v2-7d9c6f84b5-k8m2p has release=payments-v2, but the selector requires release=payments-v1. The control changes only this Pod label.
@@ -79,9 +90,9 @@ kubemask completion powershell | Out-String | Invoke-Expression
 
 ## Use your own manifests
 
-Pass a rendered YAML or JSON file, or use `-` for stdin. Use `ask --masked` to keep aliases in terminal output.
+Pass a rendered YAML or JSON file, or use `-` for stdin. Start with [`inspect`](#inspect-a-service) for a local report. If you use `ask` in a shared terminal, add `--masked` to keep aliases in the answer.
 
-A manifest can expose internal Service names, private registry URLs, team contacts and environment values in a chat or public issue. KubeMask leaves unrelated fields out of the examples. [Read the privacy limits](SECURITY.md#before-sharing).
+KubeMask builds new examples from selected fields. It cannot sanitize arbitrary YAML, logs or secrets. [Read the privacy limits](SECURITY.md#before-sharing).
 
 ### A Service and Pod with different release labels
 
@@ -139,7 +150,7 @@ The `./kubemask` examples use a [local build](#build-from-source). If you instal
 
 ### Missing labels and multiple changes
 
-By default, `ask` and `reproduce` allow one differing value.
+By default, `ask`, `chat` and `reproduce` allow one differing value.
 
 - To allow a missing key, add `--include-missing`. The first snapshot omits the key. The control adds it.
 - To allow up to two changes on a specific Pod, use `--max-changes 2 --pod namespace/name`. The maximum is eight.
@@ -149,7 +160,7 @@ KubeMask checks that the saved examples preserve every difference and that the c
 
 ## Copy a prompt into a browser chat
 
-`chat` and `decode` work offline. Neither command starts an AI client, opens a browser or contacts Kubernetes. KubeMask creates a fictional Service and Pod selector mismatch. It cannot sanitize arbitrary configuration, logs or secrets.
+`chat` prepares a fictional comparison of a Service selector and Pod labels. `decode` restores recognized aliases in the reply. Both commands work offline. Neither starts an AI client, opens a browser or contacts Kubernetes.
 
 The first `chat` command prints a prompt to stdout. The second creates a compact prompt and a private session with new aliases. Both files need new names. Only the file owner can read them.
 
@@ -200,16 +211,18 @@ With `ask --send --usage`, KubeMask also prints token counts from OpenAI, Anthro
 
 KubeMask uses your existing CLI login without an API key. Check it with `codex login status` or `claude auth status`. If necessary, run `codex login` or `claude auth login`.
 
-Choose one command. Use the Homebrew sample or replace `"$sample"` with your YAML path. To preview the prompt without starting the client, omit `--send`.
+Use the Homebrew sample or replace `"$sample"` with your YAML path. To preview the prompt without starting the client, omit `--send`.
+
+With `--send`, review the exact fictional prompt before you type `yes`. Add `--masked` if you need to keep real names out of the answer.
 
 ```sh
 kubemask ask "$sample" --provider codex --send
 kubemask ask "$sample" --provider claude --send
 ```
 
-With `--send`, review the exact fictional prompt and type `yes` to confirm. Omit `--model` to use the client's default model.
+Omit `--model` to use the client's default model.
 
-KubeMask restores names and label values locally when it recognizes aliases in the reply. **The decoded answer can contain sensitive data.** If you plan to share it, use `--masked` to keep the aliases.
+KubeMask restores names and label values locally when it recognizes aliases in the reply. **The decoded answer can contain sensitive data.**
 
 [Codex CLI](https://learn.chatgpt.com/docs/non-interactive-mode) and [Claude Code](https://code.claude.com/docs/en/headless) handle sign-in and may send data to their services. Account limits and charges can apply. KubeMask previews only the text it supplies. The client can add instructions, policies and metadata. See [privacy and security](SECURITY.md).
 
@@ -238,7 +251,7 @@ If Ollama runs locally with that model installed, add `--send`. Review the new r
 | `gemini` | [Generate content](https://ai.google.dev/gemini-api/docs/generate-content/text-generation) | `GEMINI_API_KEY` |
 | `deepseek` | [Chat completion](https://api-docs.deepseek.com/api/create-chat-completion/) with thinking disabled | `DEEPSEEK_API_KEY` |
 
-For a direct OpenAI, Anthropic, Gemini or DeepSeek request, set the corresponding environment variable. For DeepSeek, preview first, then send:
+For a direct OpenAI, Anthropic, Gemini or DeepSeek request, set the corresponding environment variable. The first command previews a DeepSeek request. Run the second only if you want to send it.
 
 ```sh
 ./kubemask ask examples/input.yaml --provider deepseek --model deepseek-flash
@@ -261,11 +274,18 @@ To try `kubectl kubemask inspect` with local files, see the [temporary kubectl p
 
 Inspection requires v0.3.0 or later. The payments example has zero matches and one Pod with a different label value. The [fictional List](examples/list.yaml) shows a scaled-down Deployment and two equally close candidates.
 
-Include **all Pods in the namespace**. If you filter by the Service selector, you exclude the Pods you need to compare. KubeMask can check only the objects you supply.
+Run these checks offline from a [source checkout](#build-from-source). KubeMask can check only the objects you supply.
 
 ```sh
 ./kubemask inspect examples/input.yaml
 ./kubemask inspect examples/list.yaml --output json
+```
+
+If you collect your own input, include **all Pods in the namespace**. Filtering by the Service selector excludes the Pods you need to compare.
+
+The next command uses `kubectl` to read from a cluster. It passes the response to KubeMask locally.
+
+```sh
 kubectl --context lab -n checkout-prod get services,pods -o json \
   | ./kubemask inspect - --service checkout-prod/payments-api
 ```
@@ -432,6 +452,10 @@ diff -u review/mismatch.yaml review/control.yaml
 
 ## Use the Go library
 
+Use [`kubemask.Inspect`](https://pkg.go.dev/github.com/wonderg/kubemask/pkg/kubemask#Inspect) for a local Service report. Call `kubemask.Diagnose` to include container and rollout health. Both accept a reader and a Service name such as `namespace/service`. If the input contains one Service, you can pass an empty string.
+
+For a Service selector mismatch, `kubemask.Reproduce` creates a fictional example and a matching control. Keep the decoded explanation private.
+
 ```go
 import "github.com/wonderg/kubemask/pkg/kubemask"
 
@@ -445,9 +469,7 @@ if err != nil {
 fmt.Println(pair.Decode(pair.Explanation()))
 ```
 
-To inspect a Service, call `kubemask.Inspect(reader, "namespace/service")`. If the input contains one Service, you can pass an empty string.
-
-To allow missing labels and up to two changes, specify the Pod in `options`. Call `ReproduceWith(reader, options, Changes{IncludeMissing: true, MaxChanges: 2})`.
+To allow missing labels and up to two changes, specify the Pod in `options`. Call `kubemask.ReproduceWith(reader, options, kubemask.Changes{IncludeMissing: true, MaxChanges: 2})`.
 
 ## Report a bug or request a feature
 

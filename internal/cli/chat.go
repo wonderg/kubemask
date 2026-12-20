@@ -54,13 +54,13 @@ func chatCommands(root *cobra.Command, file *string, opts *kubemask.Options, cha
   kubemask chat examples/input.yaml --session "$dir/case.key" --out "$dir/prompt.txt"`
 	chat := &cobra.Command{
 		Use:     "chat [FILE]",
-		Short:   "Export a fictional selector prompt for manual copy and paste",
+		Short:   "Prepare a fictional Service and Pod comparison for an AI chat",
 		Example: chatExample,
 		Args:    cobra.MaximumNArgs(1),
 	}
 	decode := &cobra.Command{
 		Use:   "decode [FILE]",
-		Short: "Restore aliases in a manual chat reply using the original input and local session",
+		Short: "Restore original names in a chat reply using a private local session",
 		Example: chatExample + `
   # Use the fictional comparison as an offline reply.
   grep '^Service ' "$dir/prompt.txt" > "$dir/reply.txt"
@@ -71,7 +71,7 @@ func chatCommands(root *cobra.Command, file *string, opts *kubemask.Options, cha
 	chat.Flags().StringVarP(&output, "out", "o", "", "write the prompt to a new file (default stdout)")
 	chat.Flags().StringVar(&session, "session", "", "create a private local session file; saving it enables later decoding with decode --session. For stdin, keep the same manifest bytes in a private file")
 	decode.Flags().StringVar(&session, "session", "", "required private local session file created by chat --session for the same input")
-	decode.Flags().BoolVar(&replyUsage, "usage", false, "estimate the reply size before restoring aliases, on stderr")
+	decode.Flags().BoolVar(&replyUsage, "usage", false, "estimate the reply size before restoring names, on stderr")
 	decode.Flags().StringVar(&reply, "reply", "-", "reply file or - for stdin")
 	for _, c := range []*cobra.Command{chat, decode} {
 		changeFlags(c, changes)

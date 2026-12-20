@@ -4,6 +4,10 @@
 
 ## [Unreleased](https://github.com/wonderg/kubemask/compare/v0.7.0...main)
 
+### Changed
+
+- `kubemask --help` now explains what runs offline, how to prepare a fictional prompt and when KubeMask contacts an AI provider.
+
 ## [v0.7.0](https://github.com/wonderg/kubemask/releases/tag/v0.7.0) — 2026-12-20
 
 ### Added

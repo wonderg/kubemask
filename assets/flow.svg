@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="752" viewBox="0 0 800 752" role="img" aria-labelledby="title description">
   <title id="title">How KubeMask handles an optional AI request</title>
-  <desc id="description">KubeMask turns your local Kubernetes YAML into two fictional examples. After you confirm, an AI provider receives the examples, a question and a comparison, and replies with aliases. The alias map stays on the device. KubeMask uses it to restore original names in the reply. Aliases here are shortened.</desc>
+  <desc id="description">KubeMask recreates a Service and Pod label mismatch with fictional names and labels. If you send the prompt, the AI provider receives the examples, a question and a comparison. KubeMask uses the local alias map to restore recognized names in the reply. This diagram uses shortened aliases.</desc>
   <defs>
     <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1">
       <stop stop-color="#0b3259"/>
@@ -60,7 +60,7 @@
       <path d="M-20-4Q-20-10-14-10H14Q20-10 20-4V3Q20 11 12 11H9Q4 11 2 6Q0 1-2 6Q-4 11-9 11H-12Q-20 11-20 3Z"/>
       <path d="M-14-3h7M7-3h7"/>
     </g>
-    <text x="50" y="-4" class="heading">KubeMask anonymizes the YAML</text>
+    <text x="50" y="-4" class="heading">KubeMask builds fictional examples</text>
     <text x="50" y="24" class="detail">Each distinct label value gets its own alias.</text>
   </g>
   <g transform="translate(68 268)">
@@ -69,7 +69,7 @@
       <rect x="-16" y="-16" width="25" height="27" rx="3"/>
       <path d="M-9-8H2M-9-1H0M16-8v22q0 3-3 3H-8"/>
     </g>
-    <text x="50" y="-5" class="heading over-water">Anonymized examples</text>
+    <text x="50" y="-5" class="heading over-water">What the prompt shows</text>
     <text x="50" y="23" class="detail under-water">Selector key-2=value-2 and Pod label key-2=value-3</text>
   </g>
   <g transform="translate(68 376)">

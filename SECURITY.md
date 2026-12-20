@@ -1,5 +1,7 @@
 # Privacy and security
 
+KubeMask inspects Kubernetes resources locally. For AI help, you can review a fictional example before sharing it. Read [what a prompt reveals](#before-sharing) and [what live inspection reads](#live-inspection) before using production data.
+
 ## Verify a release
 
 Starting with v0.2.0, GitHub Actions signs [build provenance](https://docs.github.com/en/actions/concepts/security/artifact-attestations) for the release archives, the executables inside them, the checksum list and the CycloneDX inventory. This uses the GitHub-hosted CI identity through Sigstore. The signed statement ties each file digest to a source commit and workflow.
@@ -54,11 +56,13 @@ Inspection has no provider or send flags. A report can reveal workload scale, se
 
 ## Before sharing
 
-KubeMask generates an example of a specific selector error. Review the generated files before sharing them. Their structure reveals that a Service and Pod exist, the number of selector conditions, equality between values and the nature of the mismatch.
+Inspection reports stay local. KubeMask builds AI prompts separately from the input you supply. Only `ask --send` contacts an AI provider. If you use `chat`, you decide where to paste the prompt.
+
+Prompts and YAML examples currently cover Service selector mismatches. Review them before sharing. They reveal that a Service and Pod exist, how many conditions the selector has, which values repeat and which labels differ.
 
 - The original Service, Pod, namespace and selected labels are associated with fictional aliases for the current process. The reverse mapping is never written to the output directory or included in provider requests. Process memory is not guaranteed to be erased on exit.
 - The CLI generates new objects from a small set of fields. Its examples omit unrelated objects and fields, including Secret contents, annotations and environment variables. This is a narrow transformation. Do not rely on it to sanitize arbitrary YAML, logs or files.
-- Decoded text contains original names and label values. Treat it as sensitive. Use `--masked` in shared terminals and avoid putting sensitive identifiers in command arguments.
+- Decoded text can contain original names and label values. Treat it as sensitive. Use `ask --masked` in shared terminals. Keep `decode` output private and avoid putting sensitive identifiers in command arguments.
 - Preview a provider request before sending. The body includes the fixed request text and fictional data. For direct API calls, credentials are added separately to the relevant provider's request headers. HTTP redirects are refused. Provider error bodies are suppressed. Model outputs are untrusted and may contradict the local check.
 - No provider is contacted by default. `--send --yes` bypasses the interactive review. Anyone who controls your configured model service may have access to the transmitted data. Consider the provider's logging and retention policies.
 
