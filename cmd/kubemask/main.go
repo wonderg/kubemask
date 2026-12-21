@@ -1,4 +1,4 @@
-// Command kubemask builds fictional examples of Kubernetes selector mismatches.
+// Command kubemask helps you troubleshoot Kubernetes with AI while keeping production YAML local.
 package main
 
 import (

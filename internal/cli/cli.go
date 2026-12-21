@@ -30,8 +30,18 @@ func New() *cobra.Command {
 }
 
 func newCommand(env environment) *cobra.Command {
+	const summary = "KubeMask is your privacy layer between AI assistants and Kubernetes."
 	root := &cobra.Command{
-		Use: "kubemask", Short: "Inspect a Service and share fictional selector examples",
+		Use:   "kubemask",
+		Short: summary,
+		Long: summary + `
+
+KubeMask works offline by default. Inspect Services and workload health
+locally. Only inspect --live reads from a Kubernetes cluster.
+
+For AI help with a Service selector mismatch, KubeMask builds a fictional
+example. Your production YAML stays local. Use chat to export a prompt.
+Only ask --send contacts an AI provider.`,
 		SilenceUsage: true, SilenceErrors: true, Version: "0.7.0",
 	}
 	var opts kubemask.Options
@@ -44,14 +54,15 @@ func newCommand(env environment) *cobra.Command {
 	var name, model string
 	var send, yes, masked bool
 	reproduce := &cobra.Command{
-		Use: "reproduce [FILE]", Short: "Preview verified YAML or write both examples to a new directory",
+		Use: "reproduce [FILE]", Short: "Preview or save two fictional YAML examples of a Service and Pod",
 		Example: "  kubemask reproduce examples/input.yaml",
 		Args:    cobra.MaximumNArgs(1),
 	}
 	reproduce.Flags().StringVarP(&outDir, "out", "o", "", "write mismatch.yaml and control.yaml into this new directory")
 	ask := &cobra.Command{
-		Use: "ask [FILE]", Short: "Explain the selector mismatch locally or via an opt-in provider",
-		Long: `By default, ask explains the selector mismatch locally in demo mode.
+		Use: "ask [FILE]", Short: "Explain a Service selector mismatch locally or with AI",
+		Long: `By default, ask explains a Service selector mismatch locally in demo mode.
+Use --masked to keep the original names and label values out of the answer.
 
 Choose a non-demo --provider to use --compact, --usage, --model, --send
 or a nonzero --max-input-tokens. A limit of 0 disables the token budget.

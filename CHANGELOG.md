@@ -4,12 +4,16 @@
 
 ## [Unreleased](https://github.com/wonderg/kubemask/compare/v0.7.0...main)
 
+### Changed
+
+- `kubemask --help` now explains what runs offline, how to prepare a fictional prompt and when KubeMask contacts an AI provider.
+
 ## [v0.7.0](https://github.com/wonderg/kubemask/releases/tag/v0.7.0) — 2026-12-20
 
 ### Added
 
 - Preview a fictional comparison for DeepSeek with `kubemask ask examples/input.yaml --provider deepseek --model deepseek-flash`. Only `--send` uses `DEEPSEEK_API_KEY`. KubeMask disables thinking, discards reasoning content and rejects replies that hit the output limit. [#60](https://github.com/wonderg/kubemask/issues/60)
-- [Try the offline kubectl plugin](docs/kubectl-plugin.md) with the existing binary and compare file and stdin output. [#116](https://github.com/wonderg/kubemask/issues/116)
+- [Try the offline kubectl plugin](https://github.com/wonderg/kubemask/blob/v0.7.0/docs/kubectl-plugin.md) with the existing binary and compare file and stdin output. [#116](https://github.com/wonderg/kubemask/issues/116)
 - Run `kubemask <command> --help` for `ask`, `chat`, `decode`, `inspect` or `reproduce` to try an offline example with `examples/input.yaml`. [#31](https://github.com/wonderg/kubemask/issues/31)
 - Run `kubemask version` to see the Git revision and whether the build used a modified checkout, when available. [#103](https://github.com/wonderg/kubemask/issues/103)
 - Load shell completions for Bash, Zsh, Fish or PowerShell with `kubemask completion <shell>`. [#27](https://github.com/wonderg/kubemask/issues/27)

@@ -27,7 +27,7 @@ func inspectCommand(file *string, opts *kubemask.Options) *cobra.Command {
 	var repeat time.Duration
 	c := &cobra.Command{
 		Use:     "inspect [FILE]",
-		Short:   "Explain Service selection with an anonymous local report",
+		Short:   "Check Service selection, endpoints and workload health locally",
 		Example: "  kubemask inspect examples/input.yaml",
 		Args:    cobra.MaximumNArgs(1),
 	}
