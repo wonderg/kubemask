@@ -89,6 +89,20 @@ go test -race -coverprofile=coverage.out ./...
 go run ./internal/ci coverage coverage.out "$(git merge-base origin/main HEAD)"
 ```
 
+## Reviewing Dependabot updates
+
+Dependabot checks GitHub Actions and Go modules every Tuesday. The schedule in `.github/dependabot.yml` allows up to two open version update PRs per ecosystem. GitHub counts security updates separately. Review each change and merge it manually after the [required checks](#pull-request-checks) pass.
+
+For **GitHub Actions**, check that each updated `uses:` entry keeps the full 40-character commit SHA and a version comment such as `# v7.0.1`. Confirm that the upstream release tag points to that commit. Review changes to the action and its permissions.
+
+For **Go modules**, Dependabot can update `go.mod` and `go.sum`. It leaves `scripts/sources.json` unchanged. The source check blocks the PR until the pins match.
+
+1. Review the direct and indirect requirements in `go.mod`. Resolve each new release tag to its commit in the upstream repository.
+2. Check that GitHub verifies the commit signature. If the tag moved or you cannot verify the release, leave the update unmerged. Keep the current pin and the verification checks in place.
+3. Update `scripts/sources.json` in the same PR. Keep one version and full commit SHA per requirement. Remove pins for modules that left `go.mod`.
+4. Run `go mod tidy` and review the diff. Check `go.sum` for both the module and its `/go.mod` checksum at each pinned version.
+5. Run the [supply chain checks](#supply-chain-checks) and [local checks](#local-checks). Recheck the pins if the dependency set changes.
+
 ## Supply chain checks
 
 Use the exact Go toolchain from `go.mod` and an authenticated GitHub CLI. The checks in `internal/ci` use only the Go standard library. Run them from the repository root. The verifier downloads each pinned module into an isolated cache for comparison with the signed upstream source.
