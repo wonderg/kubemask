@@ -5,6 +5,22 @@ import (
 	"testing"
 )
 
+func TestRootHelpPrivacy(t *testing.T) {
+	out, _, err := execute(environment{}, "", "--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+	intro, _, _ := strings.Cut(out, "Usage:")
+	if !strings.HasPrefix(intro, "KubeMask is your privacy layer between AI assistants and Kubernetes.") {
+		t.Error("root help should introduce KubeMask's privacy purpose first")
+	}
+	for _, want := range []string{"offline by default", "inspect --live", "ask --send"} {
+		if !strings.Contains(intro, want) {
+			t.Errorf("root help introduction missing %q", want)
+		}
+	}
+}
+
 func TestOfflineHelpExamples(t *testing.T) {
 	const setup = "dir=$(mktemp -d)"
 	const chat = `kubemask chat examples/input.yaml --session "$dir/case.key" --out "$dir/prompt.txt"`

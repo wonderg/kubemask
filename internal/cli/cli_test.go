@@ -80,7 +80,7 @@ func checkPrivate(t *testing.T, data string) {
 func TestProviderPreviewsArePrivate(t *testing.T) {
 	// Catch accidental client launches without using the developer's installed CLIs.
 	t.Setenv("PATH", t.TempDir())
-	for _, name := range []string{"openai", "anthropic", "gemini", "ollama", "claude", "codex"} {
+	for _, name := range []string{"openai", "anthropic", "gemini", "deepseek", "ollama", "claude", "codex"} {
 		t.Run(name, func(t *testing.T) {
 			env := environment{
 				getenv: func(string) string { t.Fatal("preview read a credential"); return "" },

@@ -1,5 +1,10 @@
-// Package kubemask builds fictional Kubernetes examples of a Service
-// selector mismatch. Only explicitly generated fields enter an example.
+// Package kubemask helps you troubleshoot Kubernetes locally and prepare
+// fictional examples for AI assistants without sharing production YAML.
+//
+// [Inspect] summarizes Service selection and endpoints. [Diagnose] adds
+// container and rollout health. [Reproduce] builds two fictional examples
+// for a Service selector mismatch. Only explicitly generated fields enter
+// an example. [Example.Decode] restores original names and values locally.
 package kubemask
 
 import (
