@@ -59,18 +59,21 @@ func inspectCommand(file *string, opts *kubemask.Options) *cobra.Command {
 		if err := aws.Validate(live); err != nil {
 			return err
 		}
-		inspect := kubemask.Inspect
+		inspect := kubemask.InspectWith
 		if diagnose || aws.Enabled {
-			inspect = kubemask.Diagnose
+			inspect = kubemask.DiagnoseWith
 		}
 		var report inspection
 		var err error
 		if live {
-			options.Diagnose = diagnose || aws.Enabled
-			options.Nodes = aws.NodeGroups
+			if opts.Namespace != "" {
+				return errors.New("do not combine --namespace with --live: use --service namespace/name")
+			}
 			if *file != "" || len(args) != 0 {
 				return errors.New("do not combine --live and file input")
 			}
+			options.Diagnose = diagnose || aws.Enabled
+			options.Nodes = aws.NodeGroups
 			if f.Changed("repeat-after") && (repeat < time.Second || repeat > time.Minute) {
 				return errors.New("choose --repeat-after between 1s and 1m")
 			}
@@ -79,7 +82,7 @@ func inspectCommand(file *string, opts *kubemask.Options) *cobra.Command {
 				if err != nil {
 					return inspection{}, err
 				}
-				r, err := inspect(collection.Input, opts.Service)
+				r, err := inspect(collection.Input, *opts)
 				if err != nil {
 					return inspection{}, err
 				}
@@ -113,7 +116,7 @@ func inspectCommand(file *string, opts *kubemask.Options) *cobra.Command {
 				return err
 			}
 			defer closeInput()
-			report.Report, err = inspect(in, opts.Service)
+			report.Report, err = inspect(in, *opts)
 			if err != nil {
 				return err
 			}

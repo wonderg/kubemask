@@ -2,6 +2,7 @@ package kubemask
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 )
@@ -279,5 +280,92 @@ func TestTwoEditsAreBothRequired(t *testing.T) {
 			t.Fatal("a single edit unexpectedly fixed the mismatch")
 		}
 		d.pod.fields[key] = before
+	}
+}
+
+func TestNamespaceOption(t *testing.T) {
+	noNS := `apiVersion: v1
+kind: Service
+metadata:
+  name: shop
+spec:
+  selector: {app: cart, tier: api}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cart-1
+  labels: {app: cart, tier: worker}
+`
+	if _, err := Inspect(strings.NewReader(noNS), ""); err == nil || !errors.Is(err, errIdentity) {
+		t.Fatalf("expected errIdentity without Namespace, got %v", err)
+	}
+	if _, err := Reproduce(strings.NewReader(noNS), Options{}); err == nil || !errors.Is(err, errIdentity) {
+		t.Fatalf("expected errIdentity from Reproduce without Namespace, got %v", err)
+	}
+
+	r, err := InspectWith(strings.NewReader(noNS), Options{Namespace: "lab"})
+	if err != nil || r.Selection.Status != "zero_matches" || r.Selection.PodsExamined != 1 || r.Reproduction != "available" {
+		t.Fatalf("InspectWith missing ns: err=%v report=%+v", err, r)
+	}
+	dr, err := DiagnoseWith(strings.NewReader(noNS), Options{Namespace: "lab"})
+	if err != nil || dr.Diagnosis == nil {
+		t.Fatalf("DiagnoseWith missing ns: err=%v diagnosis=%v", err, dr.Diagnosis)
+	}
+	x, err := Reproduce(strings.NewReader(noNS), Options{Namespace: "lab"})
+	if err != nil || !strings.Contains(x.Decode(x.Explanation()), "in lab ") {
+		t.Fatalf("Reproduce missing ns: err=%v explanation=%q", err, x.Decode(x.Explanation()))
+	}
+
+	emptyNS := strings.Replace(noNS, "name: shop", "name: shop\n  namespace: \"\"", 1)
+	if r, err := InspectWith(strings.NewReader(emptyNS), Options{Namespace: "lab"}); err != nil || r.Selection.PodsExamined != 1 {
+		t.Fatalf("empty namespace should be filled: err=%v report=%+v", err, r)
+	}
+
+	matchingNS := strings.ReplaceAll(noNS, "metadata:\n", "metadata:\n  namespace: lab\n")
+	if r, err := InspectWith(strings.NewReader(matchingNS), Options{Namespace: "lab"}); err != nil || r.Selection.PodsExamined != 1 {
+		t.Fatalf("matching namespace should pass: err=%v report=%+v", err, r)
+	}
+
+	conflictNS := strings.Replace(noNS, "name: cart-1", "name: cart-1\n  namespace: other-ns", 1)
+	if _, err := InspectWith(strings.NewReader(conflictNS), Options{Namespace: "lab"}); err == nil || !errors.Is(err, errNSConflict) || strings.Contains(err.Error(), "other-ns") {
+		t.Fatalf("expected errNSConflict without leaking namespace, got %v", err)
+	}
+
+	nonStringNS := strings.Replace(noNS, "name: shop", "name: shop\n  namespace: 123", 1)
+	if _, err := InspectWith(strings.NewReader(nonStringNS), Options{Namespace: "lab"}); err == nil || !errors.Is(err, errIdentity) {
+		t.Fatalf("expected errIdentity for non-string namespace, got %v", err)
+	}
+
+	for _, bad := range []string{"BAD", "a.b", strings.Repeat("a", 64)} {
+		if _, err := InspectWith(strings.NewReader(noNS), Options{Namespace: bad}); err == nil || !errors.Is(err, errNamespace) || strings.Contains(err.Error(), bad) {
+			t.Fatalf("bad namespace %q: got %v", bad, err)
+		}
+	}
+
+	typedList := `apiVersion: v1
+kind: Service
+metadata:
+  name: shop
+spec:
+  selector: {app: cart, tier: api}
+---
+apiVersion: v1
+kind: PodList
+items:
+  - metadata:
+      name: cart-1
+      labels: {app: cart, tier: worker}
+      ownerReferences: [{uid: rs-1, controller: true}]
+---
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: cart-rs
+  uid: rs-1
+`
+	lr, err := InspectWith(strings.NewReader(typedList), Options{Namespace: "lab"})
+	if err != nil || lr.Selection.PodsExamined != 1 || len(lr.Candidates.Groups) != 1 || lr.Candidates.Groups[0].Controllers != 1 {
+		t.Fatalf("typed list with controller: err=%v report=%+v", err, lr)
 	}
 }

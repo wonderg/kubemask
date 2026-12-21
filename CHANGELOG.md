@@ -4,6 +4,10 @@
 
 ## [Unreleased](https://github.com/wonderg/kubemask/compare/v0.7.0...main)
 
+### Added
+
+- Use `--namespace` (`-n`) when a file or stdin omits `metadata.namespace`. KubeMask rejects conflicting namespaces and the combination with `inspect --live`. Repeat the same namespace when you decode a chat reply. Go callers can pass `Options.Namespace` to `InspectWith` or `DiagnoseWith`. [#95](https://github.com/wonderg/kubemask/issues/95)
+
 ### Changed
 
 - `kubemask --help` now explains what runs offline, how to prepare a fictional prompt and when KubeMask contacts an AI provider.

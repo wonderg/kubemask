@@ -184,7 +184,7 @@ To print the prompt to stdout and keep a session, use `--session` without `--out
 
 When `chat --session` reads the manifest from stdin (`-` or `--file -`), it prints a note on stderr. Save the exact bytes you pass to `chat` in a private file, then use that file with `decode`. A fresh export can differ even when it describes the same resources.
 
-Keep the original input byte for byte. When you decode, repeat any `--service`, `--pod`, `--include-missing` and `--max-changes` options you used. Delete the session when you finish. [Read what the prompt reveals](SECURITY.md#before-sharing).
+Keep the original input byte for byte. When you decode, repeat any `--namespace`, `--service`, `--pod`, `--include-missing` and `--max-changes` options you used. Delete the session when you finish. [Read what the prompt reveals](SECURITY.md#before-sharing).
 
 ## Compare prompt sizes and token usage
 
@@ -409,7 +409,8 @@ The infrastructure section shows only fixed health categories and issue counts. 
 
 A core `v1` Service must have a nonempty selector and match zero supplied Pods in its namespace. One candidate Pod must have all the required keys and exactly one differing value.
 
-- Give each Service and Pod an explicit name and namespace. KubeMask compares only the Pods you supply, even if the input includes Deployments. For other workload data, use `inspect`.
+- Give each Service and Pod an explicit name and namespace. If a file or stdin omits `metadata.namespace`, supply it with `--namespace` (`-n`). KubeMask rejects a namespace that conflicts with the manifest. Omit this flag with `inspect --live`.
+- KubeMask compares only the Pods you supply, even if the input includes Deployments. For other workload data, use `inspect`.
 - Separate rendered documents with `---`. You can also use a v1 List or a typed list of a supported resource.
 - KubeMask rejects nested lists, continuation tokens and conflicting item types. It also rejects anchors, aliases, duplicate keys and explicit YAML tags. Quote numeric and boolean-like label values.
 - Each input can contain up to 4 MiB, 1,024 documents and 1,024 objects after list expansion. Each label or selector map that KubeMask checks can contain up to 128 entries.
@@ -453,6 +454,8 @@ diff -u review/mismatch.yaml review/control.yaml
 ## Use the Go library
 
 Use [`kubemask.Inspect`](https://pkg.go.dev/github.com/wonderg/kubemask/pkg/kubemask#Inspect) for a local Service report. Call `kubemask.Diagnose` to include container and rollout health. Both accept a reader and a Service name such as `namespace/service`. If the input contains one Service, you can pass an empty string.
+
+If the manifest omits `metadata.namespace`, use `kubemask.InspectWith` or `kubemask.DiagnoseWith`. Pass the reader and `kubemask.Options{Namespace: "lab"}` to use the `lab` namespace.
 
 For a Service selector mismatch, `kubemask.Reproduce` creates a fictional example and a matching control. Keep the decoded explanation private.
 
