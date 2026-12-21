@@ -4,6 +4,10 @@
 
 ## [Unreleased](https://github.com/wonderg/kubemask/compare/v0.7.0...main)
 
+### Added
+
+- Pass `--namespace` (`-n`) for file or stdin input without `metadata.namespace`. Conflicting explicit namespaces and `inspect --live` are rejected, and `chat`/`decode` include the flag in the session digest. Go callers can pass `Options.Namespace` to `InspectWith` or `DiagnoseWith`. [#95](https://github.com/wonderg/kubemask/issues/95)
+
 ## [v0.7.0](https://github.com/wonderg/kubemask/releases/tag/v0.7.0) — 2026-12-20
 
 ### Added

@@ -38,6 +38,7 @@ func newCommand(env environment) *cobra.Command {
 	var file string
 	root.PersistentFlags().StringVar(&opts.Service, "service", "", "Service as namespace/name (infer when unique)")
 	root.PersistentFlags().StringVar(&opts.Pod, "pod", "", "Pod as namespace/name (infer when unique)")
+	root.PersistentFlags().StringVarP(&opts.Namespace, "namespace", "n", "", "default namespace for manifests without metadata.namespace")
 	root.PersistentFlags().StringVarP(&file, "file", "f", "", "rendered YAML or JSON file or - for stdin")
 	var changes kubemask.Changes
 	var outDir string

@@ -150,20 +150,30 @@ func (a analysis) choose(pod string, policy Changes) (difference, error) {
 // Inspect returns aggregate evidence about supplied objects. Identifiers,
 // labels and any raw input stay out of the report.
 func Inspect(input io.Reader, service string) (Report, error) {
-	return inspect(input, service, false)
+	return InspectWith(input, Options{Service: service})
+}
+
+// InspectWith returns aggregate evidence using options such as a default Namespace.
+func InspectWith(input io.Reader, opts Options) (Report, error) {
+	return inspect(input, opts, false)
 }
 
 // Diagnose adds container and rollout evidence to an offline inspection.
 func Diagnose(input io.Reader, service string) (Report, error) {
-	return inspect(input, service, true)
+	return DiagnoseWith(input, Options{Service: service})
 }
 
-func inspect(input io.Reader, service string, diagnose bool) (Report, error) {
-	s, err := parse(input, true)
+// DiagnoseWith adds container and rollout evidence using options such as a default Namespace.
+func DiagnoseWith(input io.Reader, opts Options) (Report, error) {
+	return inspect(input, opts, true)
+}
+
+func inspect(input io.Reader, opts Options, diagnose bool) (Report, error) {
+	s, err := parse(input, true, opts.Namespace)
 	if err != nil {
 		return Report{}, err
 	}
-	a, err := s.analyze(service)
+	a, err := s.analyze(opts.Service)
 	if err != nil {
 		return Report{}, err
 	}

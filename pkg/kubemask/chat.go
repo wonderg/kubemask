@@ -94,6 +94,9 @@ func session(r io.Reader, opts Options, policy Changes, key, expected []byte) (E
 	// Quote each string so newlines and separators cannot move a field
 	// boundary. A hash.Hash accepts all writes without error.
 	_, _ = fmt.Fprintf(mac, "%q\n%q\n%d\n%t\n", opts.Service, opts.Pod, policy.MaxChanges, policy.IncludeMissing)
+	if opts.Namespace != "" {
+		_, _ = fmt.Fprintf(mac, "%q\n", opts.Namespace)
+	}
 	pair, err := choosePair(io.TeeReader(r, mac), opts, policy)
 	tag := mac.Sum(nil)
 	if expected != nil && !hmac.Equal(tag, expected) {

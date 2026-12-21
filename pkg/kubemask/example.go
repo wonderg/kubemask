@@ -71,7 +71,7 @@ func ReproduceWith(r io.Reader, opts Options, policy Changes) (Example, error) {
 }
 
 func choosePair(r io.Reader, opts Options, policy Changes) (difference, error) {
-	s, err := readSnapshot(r)
+	s, err := parse(r, false, opts.Namespace)
 	if err != nil {
 		return difference{}, err
 	}

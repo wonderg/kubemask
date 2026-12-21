@@ -129,3 +129,37 @@ func TestPrivateSessionValidation(t *testing.T) {
 		t.Fatal("issued session for invalid source")
 	}
 }
+
+func TestChatSessionNamespaceBinding(t *testing.T) {
+	noNS := `apiVersion: v1
+kind: Service
+metadata: {name: shop}
+spec: {selector: {app: cart, tier: api}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: cart-1, labels: {app: cart, tier: worker}}
+`
+	x, key, err := NewChat(strings.NewReader(noNS), Options{Namespace: "lab"}, Changes{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	y, err := ResumeChat(strings.NewReader(noNS), Options{Namespace: "lab"}, Changes{}, key)
+	if err != nil || x.Mismatch != y.Mismatch || x.Control != y.Control {
+		t.Fatalf("expected matching resume, got err=%v", err)
+	}
+	for _, opt := range []Options{{}, {Namespace: "other"}} {
+		if _, err := ResumeChat(strings.NewReader(noNS), opt, Changes{}, key); err == nil {
+			t.Fatalf("accepted mismatched namespace option %+v", opt)
+		}
+	}
+
+	data := sample(t)
+	_, plainKey, err := NewChat(strings.NewReader(data), Options{}, Changes{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ResumeChat(strings.NewReader(data), Options{Namespace: "checkout-prod"}, Changes{}, plainKey); err == nil {
+		t.Fatal("accepted session created without --namespace when resumed with --namespace")
+	}
+}

@@ -24,7 +24,9 @@ var (
 	errInput    = errors.New("invalid or ambiguous YAML: use rendered manifests with plain string fields, unique keys and no aliases")
 	errIdentity = errors.New("inspected resources need a valid name and explicit namespace")
 	errLabels   = errors.New("invalid Kubernetes labels or selector: quote boolean and numeric strings")
-	errSelector = errors.New("expected a Service with a nonempty selector, excluding ExternalName")
+	errSelector   = errors.New("expected a Service with a nonempty selector, excluding ExternalName")
+	errNamespace  = errors.New("invalid --namespace: use a DNS label")
+	errNSConflict = errors.New("resource namespace conflicts with --namespace")
 )
 
 type resource struct {
@@ -38,6 +40,7 @@ type snapshot struct {
 	services, pods map[string]resource
 	objects        map[string]kube.Object // optional, inspection only
 	count          int
+	defaultNS      string
 }
 
 // Only accept a tree of plain YAML values. Reject explicit tags and
@@ -191,7 +194,17 @@ func (s *snapshot) add(n ast.Node, parent, inherited string) error {
 	}
 	meta := field(n, "metadata")
 	name, _ := stringValue(field(meta, "name"))
-	ns, _ := stringValue(field(meta, "namespace"))
+	nsNode := field(meta, "namespace")
+	ns, nsOK := stringValue(nsNode)
+	if nsNode != nil && !nsOK {
+		return errIdentity
+	}
+	if ns == "" {
+		ns = s.defaultNS
+	}
+	if s.defaultNS != "" && ns != s.defaultNS {
+		return errNSConflict
+	}
 	if !validDNSLabel(ns) || !validSubdomain(name) {
 		return errIdentity
 	}
@@ -200,6 +213,7 @@ func (s *snapshot) add(n ast.Node, parent, inherited string) error {
 		if err := yaml.NodeToValue(n, &obj); err != nil {
 			return errInput
 		}
+		obj.Metadata.Namespace = ns
 		// Only allow validated enum values to enter the public report.
 		if kind == "Service" {
 			for _, p := range obj.Spec.Ports {
@@ -257,8 +271,11 @@ func (s *snapshot) add(n ast.Node, parent, inherited string) error {
 	return nil
 }
 
-func readSnapshot(input io.Reader) (*snapshot, error) { return parse(input, false) }
-func parse(input io.Reader, inspect bool) (*snapshot, error) {
+func readSnapshot(input io.Reader) (*snapshot, error) { return parse(input, false, "") }
+func parse(input io.Reader, inspect bool, defaultNS string) (*snapshot, error) {
+	if defaultNS != "" && !validDNSLabel(defaultNS) {
+		return nil, errNamespace
+	}
 	var data []byte
 	var items []kube.Object
 	if projection, ok := input.(*kube.Projection); inspect && ok {
@@ -278,7 +295,7 @@ func parse(input io.Reader, inspect bool) (*snapshot, error) {
 			return fast, nil
 		}
 	}
-	s := &snapshot{services: map[string]resource{}, pods: map[string]resource{}}
+	s := &snapshot{services: map[string]resource{}, pods: map[string]resource{}, defaultNS: defaultNS}
 	if inspect {
 		s.objects = map[string]kube.Object{}
 	}
@@ -308,7 +325,10 @@ func parse(input io.Reader, inspect bool) (*snapshot, error) {
 
 // Options disambiguates a snapshot with multiple Services or candidate
 // Pods. Both names use namespace/name and are optional for a unique match.
+// Namespace fills missing or empty metadata.namespace values without
+// overriding an explicit namespace that differs.
 type Options struct {
-	Service string
-	Pod     string
+	Service   string
+	Pod       string
+	Namespace string
 }

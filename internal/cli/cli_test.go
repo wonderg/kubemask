@@ -301,3 +301,37 @@ func TestFlagErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestNamespaceFlag(t *testing.T) {
+	noNS := `apiVersion: v1
+kind: Service
+metadata: {name: shop}
+spec: {selector: {app: cart, tier: api}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: cart-1, labels: {app: cart, tier: worker}}
+`
+	if _, _, err := execute(environment{}, noNS, "inspect", "-"); err == nil {
+		t.Fatal("expected error without --namespace")
+	}
+	if out, _, err := execute(environment{}, noNS, "ask", "-", "-n", "lab"); err != nil || !strings.Contains(out, "in lab ") {
+		t.Fatalf("ask stdin -n lab: err=%v out=%q", err, out)
+	}
+	if out, _, err := execute(environment{}, noNS, "inspect", "-", "--namespace", "lab"); err != nil || !strings.Contains(out, "zero_matches") {
+		t.Fatalf("inspect stdin --namespace lab: err=%v out=%q", err, out)
+	}
+	file := filepath.Join(t.TempDir(), "no-ns.yaml")
+	if err := os.WriteFile(file, []byte(noNS), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if out, _, err := execute(environment{}, "", "inspect", "--file", file, "-n", "lab"); err != nil || !strings.Contains(out, "zero_matches") {
+		t.Fatalf("inspect file -n lab: err=%v out=%q", err, out)
+	}
+	if _, _, err := execute(environment{}, "", "inspect", "--live", "--namespace", "lab", "--service", "lab/shop"); err == nil || !strings.Contains(err.Error(), "--live") {
+		t.Fatalf("expected --live rejection, got %v", err)
+	}
+	if _, _, err := execute(environment{}, noNS, "ask", "-", "--namespace", "BAD_NS"); err == nil {
+		t.Fatal("expected invalid DNS label rejection")
+	}
+}
