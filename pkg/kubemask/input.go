@@ -21,9 +21,9 @@ const maxObjects = 1024
 const maxLabels = 128
 
 var (
-	errInput    = errors.New("invalid or ambiguous YAML: use rendered manifests with plain string fields, unique keys and no aliases")
-	errIdentity = errors.New("inspected resources need a valid name and explicit namespace")
-	errLabels   = errors.New("invalid Kubernetes labels or selector: quote boolean and numeric strings")
+	errInput      = errors.New("invalid or ambiguous YAML: use rendered manifests with plain string fields, unique keys and no aliases")
+	errIdentity   = errors.New("inspected resources need a valid name and explicit namespace")
+	errLabels     = errors.New("invalid Kubernetes labels or selector: quote boolean and numeric strings")
 	errSelector   = errors.New("expected a Service with a nonempty selector, excluding ExternalName")
 	errNamespace  = errors.New("invalid --namespace: use a DNS label")
 	errNSConflict = errors.New("resource namespace conflicts with --namespace")
