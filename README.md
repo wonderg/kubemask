@@ -138,6 +138,8 @@ Each snapshot uses a placeholder image for static analysis. The second snapshot 
 
 ### Choose a Service and Pod
 
+Starting with v0.8.0, use `kubemask inspect payments.yaml -n checkout-prod` when a manifest omits `metadata.namespace`. The `--namespace` flag also works with stdin. KubeMask rejects the flag if a resource specifies a different namespace or if you use `inspect --live`.
+
 If your file contains several candidates, specify each resource as `namespace/name`. Otherwise, omit the name flags. Resource names can appear in shell history.
 
 The `./kubemask` examples use a [local build](#build-from-source). If you installed with Homebrew, use `kubemask` and your own file path.
@@ -426,7 +428,7 @@ Use the tag for the version you installed.
 ```sh
 gh attestation verify "$(command -v kubemask)" --repo wonderg/kubemask \
   --signer-workflow wonderg/kubemask/.github/workflows/ci.yml \
-  --source-ref refs/tags/v0.7.0 --deny-self-hosted-runners
+  --source-ref refs/tags/v0.8.0 --deny-self-hosted-runners
 ```
 
 The [verification guide](SECURITY.md#verify-a-release) explains how to check the archives and what each check covers.
