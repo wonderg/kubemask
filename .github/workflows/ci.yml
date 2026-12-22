@@ -70,6 +70,26 @@ jobs:
           cache: false
       - name: Test the standard-library CI tools
         run: GOPROXY=off go test ./internal/ci
+      - name: Test the Sigstore bundle format check
+        env:
+          # The release job uses this same filter after signature verification.
+          BUNDLE_FILTER: &bundle-filter |
+            length == 1 and
+            (.[0] | .mediaType == "application/vnd.dev.sigstore.bundle.v0.3+json" and
+              .dsseEnvelope.payloadType == "application/vnd.in-toto+json" and
+              (.dsseEnvelope.signatures | length) == 1 and
+              (.verificationMaterial | type) == "object")
+        run: |
+          bundle='{"mediaType":"application/vnd.dev.sigstore.bundle.v0.3+json",
+            "dsseEnvelope":{"payloadType":"application/vnd.in-toto+json","signatures":[{}]},
+            "verificationMaterial":{}}'
+          jq -es "$BUNDLE_FILTER" <<< "$bundle" > /dev/null
+          for invalid in '' '{}' "$bundle $bundle" "${bundle/v0.3/unknown}"; do
+            if jq -es "$BUNDLE_FILTER" <<< "$invalid" > /dev/null; then
+              echo "Expected the release format check to reject invalid input"
+              exit 1
+            fi
+          done
       - name: Verify upstream signatures and source files
         env:
           GH_TOKEN: ${{ github.token }}
@@ -156,6 +176,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+          BUNDLE_FILTER: *bundle-filter
         run: |
           cd dist
           cp "$BUNDLE" provenance.jsonl
@@ -165,7 +186,10 @@ jobs:
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml" \
               --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA"
           done
+          # The .sigstore.json asset must contain exactly one bundle.
+          jq -es "$BUNDLE_FILTER" provenance.jsonl > /dev/null
+          cp provenance.jsonl provenance.sigstore.json
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "KubeMask $GITHUB_REF_NAME" --generate-notes \
             --notes "Includes verified Go dependencies, a CycloneDX inventory and signed build provenance. See SECURITY.md for verification instructions." \
-            ./*.tar.gz sbom.cdx.json checksums.txt provenance.jsonl
+            ./*.tar.gz sbom.cdx.json checksums.txt provenance.jsonl provenance.sigstore.json

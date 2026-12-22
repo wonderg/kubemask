@@ -33,6 +33,12 @@ shasum -a 256 -c checksums.txt
 
 Stop if verification fails. Homebrew checks the archive's SHA-256 digest. The commands above additionally verify the build identity. The attestations do not provide Apple Developer ID signing or notarization.
 
+### Sigstore bundle filenames
+
+If a release includes `provenance.sigstore.json`, it is a byte-for-byte copy of `provenance.jsonl`. Both files contain one [Sigstore bundle](https://docs.sigstore.dev/about/bundle/) with a signed SLSA provenance statement. Use either filename with `gh attestation verify --bundle`. The commands above also work for older releases that ship only `provenance.jsonl`.
+
+[Scorecard's signature check](https://github.com/ossf/scorecard/blob/d7552fb3cdc05e9f6426177d3328887304fce554/probes/releasesAreSigned/impl.go#L40-L70) recognizes `.sigstore.json`. Its [provenance check](https://github.com/ossf/scorecard/blob/d7552fb3cdc05e9f6426177d3328887304fce554/probes/releasesHaveProvenance/impl.go#L40-L71) looks for `.intoto.jsonl`. Neither matches the original filename. Verify the signature and source revision even when Scorecard recognizes a file.
+
 ## What the library checks establish
 
 The source policy link opens the current `main` branch. For a specific release, select its tag on GitHub.
