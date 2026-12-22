@@ -6,6 +6,7 @@
 
 ### Added
 
+- Release downloads now include `provenance.sigstore.json` for tools that recognize [Sigstore bundles](SECURITY.md#sigstore-bundle-filenames) by filename. Existing `provenance.jsonl` verification commands still work. [#86](https://github.com/wonderg/kubemask/issues/86)
 - Dependabot checks GitHub Actions and Go modules weekly. [Review and merge update PRs manually](CONTRIBUTING.md#reviewing-dependabot-updates). [#83](https://github.com/wonderg/kubemask/issues/83)
 - Use `--namespace` (`-n`) when a file or stdin omits `metadata.namespace`. KubeMask rejects conflicting namespaces and the combination with `inspect --live`. Repeat the same namespace when you decode a chat reply. Go callers can pass `Options.Namespace` to `InspectWith` or `DiagnoseWith`. [#95](https://github.com/wonderg/kubemask/issues/95)
 
