@@ -52,11 +52,19 @@ If you send the prompt, the provider sees how the Service and Pod relate. Your Y
 
 The [wonderg/tap](https://github.com/wonderg/homebrew-tap) formula supports macOS and Linux on ARM64 and x86-64. It includes two examples you can try offline.
 
+To upgrade an existing Homebrew installation, run `brew upgrade wonderg/tap/kubemask`. For a new installation, use the following command.
+
 ```sh
 brew install wonderg/tap/kubemask
+```
+
+Check the version and try both examples offline.
+
+```sh
 kubemask --version
-kubemask inspect "$(brew --prefix kubemask)/share/kubemask/examples/list.yaml" --diagnose
-sample="$(brew --prefix kubemask)/share/kubemask/examples/input.yaml"
+examples="$(brew --prefix kubemask)/share/kubemask/examples"
+sample="$examples/input.yaml"
+kubemask inspect "$examples/list.yaml" --diagnose
 kubemask ask "$sample"
 ```
 
@@ -68,7 +76,7 @@ Service payments-api in checkout-prod selects no supplied Pods. Pod payments-v2-
 
 The other Pod runs the old release, but the Service cannot select Pods in a different namespace.
 
-To update, run `brew upgrade wonderg/tap/kubemask`. For a manual installation, download the [release archives and checksums](https://github.com/wonderg/kubemask/releases/latest).
+For a manual installation, download the [release archives and checksums](https://github.com/wonderg/kubemask/releases/latest).
 
 ### Shell completions
 
@@ -139,6 +147,13 @@ Each snapshot uses a placeholder image for static analysis. The second snapshot 
 ### Choose a Service and Pod
 
 Starting with v0.8.0, use `kubemask inspect payments.yaml -n checkout-prod` when a manifest omits `metadata.namespace`. The `--namespace` flag also works with stdin. KubeMask rejects the flag if a resource specifies a different namespace or if you use `inspect --live`.
+
+To try this with Homebrew, remove the namespace from the bundled example as you pipe it into KubeMask. The file stays unchanged. Expect zero matches among two Pods.
+
+```sh
+list="$(brew --prefix kubemask)/share/kubemask/examples/list.yaml"
+sed 's/namespace: lab, //g' "$list" | kubemask inspect -n lab -
+```
 
 If your file contains several candidates, specify each resource as `namespace/name`. Otherwise, omit the name flags. Resource names can appear in shell history.
 
@@ -366,10 +381,17 @@ This example shows three related Warning records. Each Event counts once, even i
 
 ### Diagnose backend health
 
-In v0.5.0+, `--diagnose` checks regular and init containers in active Pods that match the Service. It uses the same Pod data as inspection. Run it on a file or add it to a live inspection.
+In v0.5.0+, `--diagnose` checks regular and init containers in active Pods that match the Service. It uses the same Pod data as inspection.
+
+From a source checkout, run `./kubemask inspect examples/list.yaml --diagnose`. With Homebrew, try the same example offline from any directory.
 
 ```sh
-kubemask inspect examples/list.yaml --diagnose
+kubemask inspect "$(brew --prefix kubemask)/share/kubemask/examples/list.yaml" --diagnose
+```
+
+To read from a cluster, choose a context and Service.
+
+```sh
 kubemask inspect --live --context lab --service checkout-prod/payments-api \
   --diagnose --workloads --endpoints --events -o json
 ```
