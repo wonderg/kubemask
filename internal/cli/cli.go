@@ -42,7 +42,7 @@ locally. Only inspect --live reads from a Kubernetes cluster.
 For AI help with a Service selector mismatch, KubeMask builds a fictional
 example. Your production YAML stays local. Use chat to export a prompt.
 Only ask --send contacts an AI provider.`,
-		SilenceUsage: true, SilenceErrors: true, Version: "0.7.0",
+		SilenceUsage: true, SilenceErrors: true, Version: "0.8.0",
 	}
 	var opts kubemask.Options
 	var file string
