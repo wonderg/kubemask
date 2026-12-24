@@ -101,6 +101,7 @@ func chatCommands(root *cobra.Command, file *string, opts *kubemask.Options, cha
 			if err != nil {
 				return err
 			}
+			reportSharedPattern(cmd, x)
 			prompt, err := format.build(cmd, x)
 			if err != nil {
 				return err
@@ -210,6 +211,7 @@ func decodeReply(cmd *cobra.Command, in io.Reader, opts kubemask.Options, change
 	if restored == text {
 		return errors.New("no complete aliases from this session found in the reply")
 	}
+	reportSharedPattern(cmd, x)
 	if usage {
 		if _, err := fmt.Fprintf(cmd.ErrOrStderr(), "Reply  %d bytes, estimated output=%d tokens\n", len(text), provider.Estimate(text)); err != nil {
 			return err

@@ -1,7 +1,7 @@
 Selection  zero_matches (supplied_objects) — 0 matching / 2 Pods
 Candidates 1 one value, 1 one missing key, 0 multiple differences
 Default reproduction  available
-Ambiguous  2 similarity groups tie at distance 1. Confirm which workload the Service should select.
+Nearest    2 similarity groups tie at distance 1. Confirm which workload the Service should select.
 Similarity group 1    Pods 1, controller references 0, unresolved owners 1, missing keys 1, differing values 0
 Similarity group 2    Pods 1, controller references 0, unresolved owners 1, missing keys 0, differing values 1
 Templates  observed — 1 matching, 1 scaled to zero, 0 unknown replica counts, 0 DaemonSets

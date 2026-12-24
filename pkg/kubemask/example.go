@@ -23,7 +23,12 @@ type Example struct {
 	decode   func(string) string
 	summary  string
 	compact  comparison
+	pods     int
 }
+
+// RepresentedPods counts eligible Pods that share the example's label pattern.
+// An explicit Pod selection represents only that Pod. Keep this count local.
+func (e Example) RepresentedPods() int { return e.pods }
 
 // Decode restores only complete aliases issued for this example. Unknown
 // tokens are untouched. Treat the returned text as private.
@@ -136,7 +141,10 @@ func generate(original difference, id string) (Example, error) {
 	} else {
 		explanation += fmt.Sprintf("The control sets %d Pod labels for comparison only.", len(changed))
 	}
-	return Example{Mismatch: failure, Control: passing, decode: decoder(names), summary: explanation, compact: compareLabels(svc, pod)}, nil
+	return Example{
+		Mismatch: failure, Control: passing, decode: decoder(names),
+		summary: explanation, compact: compareLabels(svc, pod), pods: original.pods,
+	}, nil
 }
 
 // Build from scratch. Never copy a manifest and try to find all the

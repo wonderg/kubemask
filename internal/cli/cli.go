@@ -47,7 +47,7 @@ Only ask --send contacts an AI provider.`,
 	var opts kubemask.Options
 	var file string
 	root.PersistentFlags().StringVar(&opts.Service, "service", "", "Service as namespace/name (infer when unique)")
-	root.PersistentFlags().StringVar(&opts.Pod, "pod", "", "Pod as namespace/name (infer when unique)")
+	root.PersistentFlags().StringVar(&opts.Pod, "pod", "", "Pod as namespace/name (first by name for one eligible label pattern)")
 	root.PersistentFlags().StringVarP(&opts.Namespace, "namespace", "n", "", "default namespace for manifests without metadata.namespace")
 	root.PersistentFlags().StringVarP(&file, "file", "f", "", "rendered YAML or JSON file or - for stdin")
 	var changes kubemask.Changes
@@ -112,6 +112,7 @@ request after confirmation. Add --yes to skip confirmation.`,
 		if err != nil {
 			return err
 		}
+		reportSharedPattern(cmd, x)
 		out := cmd.OutOrStdout()
 		if cmd == reproduce {
 			if outDir != "" {
@@ -216,6 +217,13 @@ func save(dir string, x kubemask.Example) error {
 		}
 	}
 	return nil
+}
+
+// Keep the count out of prompts, fictional YAML and decoded reply text.
+func reportSharedPattern(cmd *cobra.Command, x kubemask.Example) {
+	if n := x.RepresentedPods(); n > 1 {
+		_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "%d Pods share this label pattern. The example uses one of them.\n", n)
+	}
 }
 
 func changeFlags(cmd *cobra.Command, changes *kubemask.Changes) {

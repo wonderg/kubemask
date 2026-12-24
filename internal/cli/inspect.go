@@ -218,10 +218,13 @@ func printReport(out io.Writer, r inspection) error {
 	}
 	if s.Status == "zero_matches" {
 		text += fmt.Sprintf("Candidates %d one value, %d one missing key, %d multiple differences\nDefault reproduction  %s\n", c.OneValue, c.OneMissingKey, c.Multiple, r.Reproduction)
+		if r.Reproduction == "available" && c.OneValue > 1 {
+			text += fmt.Sprintf("           %d Pods share the eligible label pattern. The example uses one of them.\n", c.OneValue)
+		}
 		if c.NearestGroups > 1 {
-			text += fmt.Sprintf("Ambiguous  %d similarity groups tie at distance %d. Confirm which workload the Service should select.\n", c.NearestGroups, c.Nearest)
-		} else if c.Ties > 1 {
-			text += fmt.Sprintf("Ambiguous  %d Pods share the nearest label pattern. Confirm the intended workload.\n", c.Ties)
+			text += fmt.Sprintf("Nearest    %d similarity groups tie at distance %d. Confirm which workload the Service should select.\n", c.NearestGroups, c.Nearest)
+		} else if c.Ties > 1 && r.Reproduction != "available" {
+			text += fmt.Sprintf("Nearest    %d Pods share the nearest label pattern. Confirm the intended workload.\n", c.Ties)
 		}
 		var list strings.Builder
 		for i, g := range c.Groups {

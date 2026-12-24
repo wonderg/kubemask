@@ -29,6 +29,23 @@ func TestInspectCommand(t *testing.T) {
 	}
 }
 
+func TestSharedMissingKey(t *testing.T) {
+	data, err := os.ReadFile("../../examples/list.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := strings.Replace(string(data), ", tier: worker", "", 1)
+	out, _, err := execute(environment{}, input, "inspect", "-")
+	if err != nil || !strings.Contains(out, "Default reproduction  no_candidate") ||
+		!strings.Contains(out, "2 Pods share the nearest label pattern") {
+		t.Fatal("missing keys should stay ineligible by default", err)
+	}
+	_, diag, err := execute(environment{}, input, "ask", "-", "--include-missing")
+	if err != nil || !strings.Contains(diag, "2 Pods share") {
+		t.Fatal("expected one shared pattern with --include-missing", err)
+	}
+}
+
 func TestInspectGolden(t *testing.T) {
 	for _, format := range []string{"text", "json"} {
 		out, diag, err := execute(environment{}, "", "inspect", "../../examples/list.yaml", "-o", format)

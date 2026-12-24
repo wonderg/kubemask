@@ -115,6 +115,61 @@ func TestSelectionBoundaries(t *testing.T) {
 	}
 }
 
+func TestReplicaSelection(t *testing.T) {
+	const svc = `apiVersion: v1
+kind: Service
+metadata: {namespace: lab, name: payments}
+spec: {selector: {app: payments, release: payments-v1}}
+`
+	pod := func(name, labels string) string {
+		return fmt.Sprintf(`---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: lab, name: %s, labels: {app: payments%s}}
+`, name, labels)
+	}
+	a := pod("payments-a", ", release: payments-v2")
+	b := pod("payments-b", ", release: payments-v2")
+	c := pod("payments-c", ", release: payments-v2, zone: east")
+	missing := pod("missing-b", "") + pod("missing-a", "")
+	for _, tc := range []struct {
+		name, pods, status string
+		includeMissing     bool
+		wantPod            string
+		count              int
+	}{
+		{"two", b + a, "available", false, "payments-a", 2},
+		{"reversed", a + b, "available", false, "payments-a", 2},
+		{"extra label", c + b + a, "available", false, "payments-a", 3},
+		{"two values", b + a + pod("other", ", release: payments-v3"), "ambiguous", false, "", 0},
+		{"missing by default", missing, "no_candidate", false, "", 0},
+		{"missing allowed", missing, "no_candidate", true, "missing-a", 2},
+		{"only values eligible", b + missing + a, "available", false, "payments-a", 2},
+		{"missing and empty", missing + pod("empty", `, release: ""`), "available", true, "", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			input := svc + tc.pods
+			r, err := Inspect(strings.NewReader(input), "")
+			if err != nil || r.Reproduction != tc.status {
+				t.Fatalf("default reproduction = %q, %v, want %q", r.Reproduction, err, tc.status)
+			}
+			x, err := ReproduceWith(strings.NewReader(input), Options{}, Changes{IncludeMissing: tc.includeMissing})
+			if tc.wantPod == "" {
+				if err == nil || tc.status != "no_candidate" && !strings.Contains(err.Error(), "--pod") {
+					t.Fatal("expected no selection", err)
+				}
+				return
+			}
+			if err != nil || x.RepresentedPods() != tc.count || !strings.Contains(x.Decode(x.Explanation()), "Pod "+tc.wantPod+" ") {
+				t.Fatal("wrong representative", err)
+			}
+		})
+	}
+	if _, err := ReproduceWith(strings.NewReader(svc+a+b), Options{}, Changes{MaxChanges: 2}); err == nil {
+		t.Fatal("multiple changes still require an explicit Pod")
+	}
+}
+
 func TestExplicitCandidateAndEmptyString(t *testing.T) {
 	data := sample(t)
 	extra := strings.Replace(strings.Split(data, "---")[1], "payments-v2-7d9c6f84b5-k8m2p", "another", 1)
@@ -123,7 +178,7 @@ func TestExplicitCandidateAndEmptyString(t *testing.T) {
 		t.Fatal("ambiguous Pods")
 	}
 	x, err := Reproduce(strings.NewReader(data), Options{Service: "checkout-prod/payments-api", Pod: "checkout-prod/payments-v2-7d9c6f84b5-k8m2p"})
-	if err != nil || !strings.Contains(x.Decode(x.Explanation()), `release="",`) {
+	if err != nil || x.RepresentedPods() != 1 || !strings.Contains(x.Decode(x.Explanation()), `release="",`) {
 		t.Fatal(err)
 	}
 }

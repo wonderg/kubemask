@@ -161,7 +161,7 @@ func TestWorkloadsGroupsAndSlices(t *testing.T) {
 `
 	input = strings.Replace(input, "uid: private-id}", "uid: private-id, ownerReferences: [{controller: true, uid: deploy-id}]}", 1)
 	r, err := Inspect(strings.NewReader(input), "")
-	if err != nil || r.Reproduction != "ambiguous" || len(r.Candidates.Groups) != 1 || r.Candidates.Groups[0].Controllers != 1 || r.Candidates.Ties != 2 {
+	if err != nil || r.Reproduction != "available" || len(r.Candidates.Groups) != 1 || r.Candidates.Groups[0].Controllers != 1 || r.Candidates.Ties != 2 {
 		t.Fatal(err, r)
 	}
 	if r.Templates.AllScaledToZero || r.Templates.Matching != 3 || r.Templates.UnknownReplicas != 1 || *r.Templates.DaemonDesired != 3 || r.EndpointSlices.Status != "unknown" {
