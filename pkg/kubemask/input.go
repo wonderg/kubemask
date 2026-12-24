@@ -328,8 +328,9 @@ func parse(input io.Reader, inspect bool, defaultNS string) (*snapshot, error) {
 	return s, nil
 }
 
-// Options disambiguates a snapshot with multiple Services or candidate
-// Pods. Both names use namespace/name and are optional for a unique match.
+// Options disambiguates a snapshot with multiple Services or Pod label patterns.
+// Both names use namespace/name. For one eligible pattern, reproduction
+// defaults to the first Pod by name. Multiple changes require an explicit Pod.
 // Namespace fills missing or empty metadata.namespace values without
 // overriding an explicit namespace that differs.
 type Options struct {

@@ -45,7 +45,7 @@ type Candidates struct {
 	Groups        []Group `json:"groups"`
 }
 
-// Group counts Pods with the same numbers of missing and differing selector values.
+// Group counts Pods with the same missing selector keys and differing label values.
 type Group struct {
 	Missing     int `json:"missingKeys"`
 	Different   int `json:"differentValues"`
@@ -58,12 +58,13 @@ type difference struct {
 	service, pod resource
 	keys         []string
 	missing      int
+	pods         int // Number of eligible Pods this comparison represents.
 }
 
 // Use the same comparison for inspection, selection and round-trip checks.
 // Missing keys are distinct from keys present with the valid empty value.
 func compare(svc, pod resource) difference {
-	d := difference{service: svc, pod: pod}
+	d := difference{service: svc, pod: pod, pods: 1}
 	for k, v := range svc.fields {
 		if got, ok := pod.fields[k]; !ok || got != v {
 			if !ok {
@@ -74,6 +75,17 @@ func compare(svc, pod resource) difference {
 	}
 	slices.Sort(d.keys)
 	return d
+}
+
+// For one Service, only the sorted differences distinguish label patterns.
+// Label syntax excludes '=' and NUL. A missing label differs from an empty one.
+func (d difference) pattern() string {
+	var b strings.Builder
+	for _, k := range d.keys {
+		v, ok := d.pod.fields[k]
+		b.WriteString(k + "=" + strconv.FormatBool(ok) + "=" + v + "\x00")
+	}
+	return b.String()
 }
 
 type analysis struct {
@@ -136,12 +148,20 @@ func (a analysis) choose(pod string, policy Changes) (difference, error) {
 		if pod != "" && d.pod.id() != pod || len(d.keys) > policy.MaxChanges || d.missing > 0 && !policy.IncludeMissing {
 			continue
 		}
-		if len(result.keys) > 0 {
+		if result.pods == 0 {
+			result = d
+			continue
+		}
+		if d.pattern() != result.pattern() {
 			return difference{}, errors.New("multiple candidate Pods: select one with --pod namespace/name")
 		}
-		result = d
+		result.pods++
+		// The alias must decode to the same Pod regardless of map iteration order.
+		if d.pod.name < result.pod.name {
+			result.pod = d.pod
+		}
 	}
-	if len(result.keys) == 0 {
+	if result.pods == 0 {
 		return difference{}, errors.New("no eligible Pod in the Service namespace under the selected change limits")
 	}
 	return result, nil
@@ -193,20 +213,26 @@ func inspect(input io.Reader, opts Options, diagnose bool) (Report, error) {
 	default:
 		r.Selection.Status = "zero_matches"
 		r.Candidates = s.group(a)
-		switch r.Candidates.OneValue {
-		case 0:
-			r.Reproduction = "no_candidate"
-		case 1:
-			r.Reproduction = "available"
-		default:
-			r.Reproduction = "ambiguous"
-		}
+		r.Reproduction = r.Candidates.defaultReproduction()
 	}
 	s.evidence(&r, a)
 	if diagnose {
 		r.Diagnosis = s.diagnose(a)
 	}
 	return r, nil
+}
+
+func (c Candidates) defaultReproduction() string {
+	if c.OneValue == 0 {
+		return "no_candidate"
+	}
+	// Missing keys can tie at distance one but are ineligible by default.
+	for _, g := range c.Groups {
+		if g.Different == 1 && g.Missing == 0 && g.Pods == c.OneValue {
+			return "available"
+		}
+	}
+	return "ambiguous"
 }
 
 func (s *snapshot) group(a analysis) Candidates {
@@ -244,14 +270,7 @@ func (s *snapshot) group(a analysis) Candidates {
 		if n == c.Nearest {
 			c.Ties++
 		}
-		// Kubernetes label syntax excludes '=' and NUL. Include key presence
-		// so an absent value cannot collapse into an explicit empty one.
-		var b strings.Builder
-		for _, k := range d.keys {
-			v, ok := d.pod.fields[k]
-			b.WriteString(k + "=" + strconv.FormatBool(ok) + "=" + v + "\x00")
-		}
-		id := b.String()
+		id := d.pattern()
 		if groups[id] == nil {
 			groups[id] = &Group{Missing: d.missing, Different: n - d.missing}
 			owners[id] = map[string]bool{}

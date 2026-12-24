@@ -149,7 +149,7 @@ func TestSyntheticRollout(t *testing.T) {
 			}
 			if !tc.repeat {
 				if err == nil || err.Error() != "no matching Pods" || got.Selection.Status != "zero_matches" ||
-					got.Reproduction != "ambiguous" || got.Candidates.OneValue != 3 ||
+					got.Reproduction != "available" || got.Candidates.OneValue != 3 ||
 					got.Candidates.NearestGroups != 1 || got.Events.Status != "no_warnings" {
 					t.Fatal("incorrect zero-match report or exit status")
 				}
@@ -232,6 +232,42 @@ func checkRolloutReads(t *testing.T, dir string, podsDenied, repeat bool) {
 	}
 }
 
+func TestSyntheticRolloutRepresentative(t *testing.T) {
+	const fixture = "testdata/rollout.json"
+	const note = "3 Pods share this label pattern. The example uses one of them.\n"
+	env := environment{}
+	out, _, err := execute(env, "", "inspect", fixture)
+	if err != nil || !strings.Contains(out, "Default reproduction  available") ||
+		!strings.Contains(out, "3 Pods share") || strings.Contains(out, "Ambiguous") {
+		t.Fatal("expected a single available label pattern", err)
+	}
+	checkRolloutPrivacy(t, out)
+
+	for _, args := range [][]string{
+		{"reproduce", fixture},
+		{"ask", fixture, "--masked"},
+		{"ask", fixture, "--provider", "openai", "--model", "example"},
+		{"chat", fixture, "--compact"},
+	} {
+		out, diag, err := execute(env, "", args...)
+		if err != nil || diag != note || strings.Contains(out, "3 Pods") {
+			t.Fatalf("%s should report the shared pattern only on stderr: %v", args[0], err)
+		}
+		checkRolloutPrivacy(t, out+diag)
+	}
+	session := filepath.Join(t.TempDir(), "case.key")
+	prompt, diag, err := execute(env, "", "chat", fixture, "--session", session)
+	if err != nil || diag != note || strings.Contains(prompt, "3 Pods") {
+		t.Fatal("chat should keep the count out of the prompt", err)
+	}
+	checkRolloutPrivacy(t, prompt+diag)
+	alias := regexp.MustCompile(`pod-[0-9a-f]{12}`).FindString(prompt)
+	answer, diag, err := execute(env, alias, "decode", fixture, "--session", session)
+	if err != nil || answer != "fiction-draining\n" || diag != note {
+		t.Fatal("decode should name the first Pod and repeat the local notice", err)
+	}
+}
+
 func TestSyntheticRolloutPrivacy(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("PATH", dir)
@@ -241,8 +277,8 @@ func TestSyntheticRolloutPrivacy(t *testing.T) {
 	}
 	const fixture = "testdata/rollout.json"
 	const pod = "fiction-lab/fiction-retry"
-	if out, _, err := execute(env, "", "chat", fixture); err == nil || out != "" {
-		t.Fatal("ambiguous Pods exported")
+	if out, _, err := execute(env, "", "chat", "../../examples/list.yaml", "--include-missing"); err == nil || out != "" {
+		t.Fatal("distinct patterns exported")
 	}
 	for _, format := range []string{"full", "compact"} {
 		t.Run(format, func(t *testing.T) {

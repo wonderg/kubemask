@@ -155,7 +155,9 @@ list="$(brew --prefix kubemask)/share/kubemask/examples/list.yaml"
 sed 's/namespace: lab, //g' "$list" | kubemask inspect -n lab -
 ```
 
-If your file contains several candidates, specify each resource as `namespace/name`. Otherwise, omit the name flags. Resource names can appear in shell history.
+If the file contains several Services, choose one with `--service namespace/name`. For `ask`, `chat` and `reproduce`, you can omit `--pod` when all eligible Pods have the same labels on the keys the Service selects. KubeMask uses the first Pod by name. Extra labels do not affect the choice.
+
+For example, suppose the Service selects `release=payments-v1` and three Pods have `release=payments-v2`. The CLI reports the count on stderr. The fictional example contains one Pod, and `decode` restores that Pod's name. If another eligible Pod has `release=payments-v3`, choose a Pod with `--pod namespace/name`. Resource names can appear in shell history.
 
 The `./kubemask` examples use a [local build](#build-from-source). If you installed with Homebrew, use `kubemask` and your own file path.
 
@@ -315,7 +317,7 @@ A completed inspection succeeds even for `zero_matches`. In CI, use `--fail-on-z
 | --- | --- |
 | `selection` | Possible states are `matched`, `zero_matches`, `selectorless` and `external_name`. A terminal Pod or a Pod pending deletion can match labels without counting as active and ready. Missing readiness means unknown. |
 | `candidates` | When no Pod matches, distance counts missing keys and differing values. Extra labels do not affect distance. KubeMask groups Pods with the same differences and observed values. It flags ties. Even one group cannot establish which workload the Service should select. |
-| `reproduction` | Shows whether KubeMask can reproduce the mismatch under the default rule of one differing value. Inspection never chooses between tied candidates. |
+| `reproduction` | The default rule allows one differing value. One eligible label pattern gives `available`, even when several Pods share it. Different eligible patterns give `ambiguous`. Missing keys require `--include-missing` when you build an example. |
 | `templates` | KubeMask reports Deployment, StatefulSet and DaemonSet template matches separately from live Pods. Check the desired replica count before changing labels. Unknown replica counts and DaemonSets never imply a scale of zero. |
 | `endpointSlices` | Shows slice counts and endpoint conditions across address families. KubeMask counts each selected Pod UID once. It distinguishes empty slices, unready entries and missing readiness. |
 | `namedPorts` | For each named target, find the Service port by its zero-based index. Check the protocol and how selected Pods resolve the name, including restartable init containers. Slice port counts use the Service port name, protocol and any resolved port number. KubeMask skips numeric targets. |
