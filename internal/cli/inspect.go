@@ -35,7 +35,7 @@ func inspectCommand(file *string, opts *kubemask.Options) *cobra.Command {
 	// Shadow the inherited flag so inspect can reject it without advertising it.
 	f.StringVar(&opts.Pod, "pod", "", "")
 	f.Lookup("pod").Hidden = true
-	f.StringVarP(&format, "output", "o", "text", "text or json")
+	choiceFlag(c, &format, "output", "o", "text", "json")
 	f.BoolVar(&fail, "fail-on-zero", false, "exit nonzero after reporting zero selector matches")
 	f.BoolVar(&live, "live", false, "read a named Service and namespace Pods using kubectl")
 	f.StringVar(&contextName, "context", "", "explicit kubectl context for --live")

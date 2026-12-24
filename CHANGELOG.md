@@ -4,6 +4,10 @@
 
 ## [Unreleased](https://github.com/wonderg/kubemask/compare/v0.8.0...main)
 
+### Added
+
+- [Shell completions](README.md#shell-completions) now suggest values for `ask --provider` and `inspect --output` (`-o`) offline. [#113](https://github.com/wonderg/kubemask/issues/113)
+
 ### Changed
 
 - The [Homebrew guide](README.md#install-with-homebrew) now separates offline examples from live cluster commands and shows how to [supply a missing namespace](README.md#choose-a-service-and-pod) with the bundled sample.
