@@ -73,7 +73,7 @@ request after confirmation. Add --yes to skip confirmation.`,
 		Example: "  kubemask ask examples/input.yaml",
 		Args:    cobra.MaximumNArgs(1),
 	}
-	ask.Flags().StringVar(&name, "provider", "demo", "demo, codex, claude, openai, anthropic, gemini, deepseek or ollama")
+	choiceFlag(ask, &name, "provider", "", "demo", "codex", "claude", "openai", "anthropic", "gemini", "deepseek", "ollama")
 	ask.Flags().StringVar(&model, "model", "", "provider model ID (optional for codex and claude)")
 	ask.Flags().BoolVar(&send, "send", false, "preview and confirm sending the fictional examples")
 	ask.Flags().BoolVar(&yes, "yes", false, "with --send, skip interactive confirmation")
@@ -173,6 +173,25 @@ request after confirmation. Add --yes to skip confirmation.`,
 	reproduce.RunE = run
 	root.AddCommand(ask, reproduce, inspectCommand(&file, &opts), versionCommand(env.buildInfo))
 	return root
+}
+
+// choiceFlag uses the first choice as the default and the same list for help and completion.
+func choiceFlag(cmd *cobra.Command, target *string, name, shorthand string, choices ...string) {
+	last := len(choices) - 1
+	usage := strings.Join(choices[:last], ", ") + " or " + choices[last]
+	cmd.Flags().StringVarP(target, name, shorthand, choices[0], usage)
+	err := cmd.RegisterFlagCompletionFunc(name, func(_ *cobra.Command, _ []string, prefix string) ([]string, cobra.ShellCompDirective) {
+		var matches []string
+		for _, choice := range choices {
+			if strings.HasPrefix(choice, prefix) {
+				matches = append(matches, choice)
+			}
+		}
+		return matches, cobra.ShellCompDirectiveNoFileComp
+	})
+	if err != nil {
+		panic(err) // A missing or duplicate flag is a command setup error.
+	}
 }
 
 func versionCommand(buildInfo *debug.BuildInfo) *cobra.Command {

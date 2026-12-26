@@ -119,6 +119,29 @@ func TestPromptFlagHelp(t *testing.T) {
 	}
 }
 
+func TestFlagCompletions(t *testing.T) {
+	// Cobra ends stdout with :4 to disable file completion or :0 to allow it.
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"ask", "--provider", ""}, "demo\ncodex\nclaude\nopenai\nanthropic\ngemini\ndeepseek\nollama\n:4\n"},
+		{[]string{"ask", "--provider", "de"}, "demo\ndeepseek\n:4\n"},
+		{[]string{"ask", "--provider", "other"}, ":4\n"},
+		{[]string{"inspect", "--output", ""}, "text\njson\n:4\n"},
+		{[]string{"inspect", "--output", "te"}, "text\n:4\n"},
+		{[]string{"inspect", "-o", "j"}, "json\n:4\n"},
+		{[]string{"ask", "examples/"}, ":0\n"},
+		{[]string{"inspect", "-f", "examples/"}, ":0\n"},
+		{[]string{"reproduce", "-o", "examples/"}, ":0\n"},
+	} {
+		out, _, err := execute(environment{}, "", append([]string{"__complete"}, tc.args...)...)
+		if err != nil || out != tc.want {
+			t.Errorf("__complete %q returned %q, %v, want %q", tc.args, out, err, tc.want)
+		}
+	}
+}
+
 func TestShellCompletions(t *testing.T) {
 	for shell, marker := range map[string]string{
 		"bash":       "# bash completion",
