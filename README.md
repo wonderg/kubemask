@@ -96,6 +96,8 @@ kubemask completion fish | source
 kubemask completion powershell | Out-String | Invoke-Expression
 ```
 
+Starting with v0.8.1, the shell suggests values for `ask --provider` and `inspect --output` (`-o`) offline. Try typing `kubemask inspect -o j` and pressing Tab to complete `json`.
+
 ## Use your own manifests
 
 Pass a rendered YAML or JSON file, or use `-` for stdin. Start with [`inspect`](#inspect-a-service) for a local report. If you use `ask` in a shared terminal, add `--masked` to keep aliases in the answer.
@@ -155,7 +157,9 @@ list="$(brew --prefix kubemask)/share/kubemask/examples/list.yaml"
 sed 's/namespace: lab, //g' "$list" | kubemask inspect -n lab -
 ```
 
-If the file contains several Services, choose one with `--service namespace/name`. For `ask`, `chat` and `reproduce`, you can omit `--pod` when all eligible Pods have the same labels on the keys the Service selects. KubeMask uses the first Pod by name. Extra labels do not affect the choice.
+If the file contains several Services, choose one with `--service namespace/name`.
+
+Starting with v0.8.1, you can omit `--pod` in `ask`, `chat` and `reproduce` when all eligible Pods share one label pattern. KubeMask compares only the keys in the Service selector and uses the first eligible Pod by name.
 
 For example, suppose the Service selects `release=payments-v1` and three Pods have `release=payments-v2`. The CLI reports the count on stderr. The fictional example contains one Pod, and `decode` restores that Pod's name. If another eligible Pod has `release=payments-v3`, choose a Pod with `--pod namespace/name`. Resource names can appear in shell history.
 
@@ -452,7 +456,7 @@ Use the tag for the version you installed.
 ```sh
 gh attestation verify "$(command -v kubemask)" --repo wonderg/kubemask \
   --signer-workflow wonderg/kubemask/.github/workflows/ci.yml \
-  --source-ref refs/tags/v0.8.0 --deny-self-hosted-runners
+  --source-ref refs/tags/v0.8.1 --deny-self-hosted-runners
 ```
 
 The [verification guide](SECURITY.md#verify-a-release) explains how to check the archives and what each check covers.
