@@ -4,7 +4,7 @@
 
 ## [Unreleased](https://github.com/wonderg/kubemask/compare/v0.8.1...main)
 
-## [v0.8.1](https://github.com/wonderg/kubemask/releases/tag/v0.8.1) — 2026-12-28
+## [v0.8.1](https://github.com/wonderg/kubemask/releases/tag/v0.8.1) — 2026-12-31
 
 ### Added
 

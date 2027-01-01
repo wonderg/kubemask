@@ -159,9 +159,9 @@ sed 's/namespace: lab, //g' "$list" | kubemask inspect -n lab -
 
 If the file contains several Services, choose one with `--service namespace/name`.
 
-Starting with v0.8.1, you can omit `--pod` in `ask`, `chat` and `reproduce` when all eligible Pods share one label pattern. KubeMask compares only the keys in the Service selector and uses the first eligible Pod by name.
+Starting with v0.8.1, you can omit `--pod` in `ask`, `chat` and `reproduce` when all eligible Pods share one label pattern. KubeMask compares only the keys in the Service selector and selects the first eligible Pod by name. If you set `--max-changes` above 1, you must specify `--pod` even when all eligible Pods share one pattern.
 
-For example, suppose the Service selects `release=payments-v1` and three Pods have `release=payments-v2`. The CLI reports the count on stderr. The fictional example contains one Pod, and `decode` restores that Pod's name. If another eligible Pod has `release=payments-v3`, choose a Pod with `--pod namespace/name`. Resource names can appear in shell history.
+For example, suppose the Service selects `release=payments-v1` and three Pods have `release=payments-v2`. The CLI reports the count on stderr. The fictional example contains one Pod. If you omit `--pod`, `decode` restores the first eligible Pod's real name. If another eligible Pod has `release=payments-v3`, choose a Pod with `--pod namespace/name`. Resource names can appear in shell history.
 
 The `./kubemask` examples use a [local build](#build-from-source). If you installed with Homebrew, use `kubemask` and your own file path.
 
