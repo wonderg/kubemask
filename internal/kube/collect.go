@@ -47,21 +47,32 @@ func Collect(ctx context.Context, cluster, service string, options CollectOption
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	read := func(resource string, flags ...string) ([]byte, error) {
+	read := func(resource string, flags ...string) ([]byte, string, error) {
 		args := []string{"--context=" + cluster, "--namespace=" + ns, "--request-timeout=20s", "get", resource, "--output=json", "--chunk-size=250"}
 		cmd := exec.CommandContext(ctx, path, append(args, flags...)...)
 		cmd.WaitDelay = 2 * time.Second
 		var out limited
+		diag := boundedErr{remaining: 32 << 10}
 		cmd.Stdout = &out
+		cmd.Stderr = &diag
 		if err := cmd.Run(); err != nil {
-			return nil, errors.New("kubectl read failed or exceeded response limit")
+			var reason string
+			switch {
+			case out.exceeded:
+				reason = "response too large"
+			case ctx.Err() != nil:
+				reason = "timeout"
+			default:
+				reason = classifyKubectlFailure(diag.buf.String())
+			}
+			return nil, reason, errors.New("kubectl read failed: " + reason)
 		}
-		return out.data.Bytes(), nil
+		return out.data.Bytes(), "", nil
 	}
-	get := func(resource string, flags ...string) ([]Object, error) {
-		data, err := read(resource, flags...)
+	get := func(resource string, flags ...string) ([]Object, string, error) {
+		data, reason, err := read(resource, flags...)
 		if err != nil {
-			return nil, err
+			return nil, reason, err
 		}
 		var list struct {
 			Kind     string   `json:"kind"`
@@ -73,28 +84,34 @@ func Collect(ctx context.Context, cluster, service string, options CollectOption
 		if resource == "service" {
 			var o Object
 			if json.Unmarshal(data, &o) != nil || o.Kind != "Service" || o.Metadata.Name != name {
-				return nil, errors.New("invalid Service response")
+				return nil, "", errors.New("invalid Service response")
 			}
 			list.Items = []Object{o}
 		} else if json.Unmarshal(data, &list) != nil || list.Kind != "List" || list.Items == nil || list.Metadata.Continue != "" {
-			return nil, errors.New("invalid or incomplete kubectl List")
+			return nil, "", errors.New("invalid or incomplete kubectl List")
 		}
 		for i, o := range list.Items {
 			if o.Metadata.Namespace != ns || strings.ToLower(o.Kind)+"s" != strings.Split(resource, ".")[0] && resource != "service" {
-				return nil, errors.New("unexpected object from kubectl")
+				return nil, "", errors.New("unexpected object from kubectl")
 			}
 			if o.Kind != "Service" {
 				list.Items[i].Spec.Selector = nil
 			}
 		}
-		return list.Items, nil
+		return list.Items, "", nil
 	}
-	svc, err := get("service", name)
+	svc, reason, err := get("service", name)
 	if err != nil {
+		if reason != "" {
+			return Collection{}, fmt.Errorf("cannot read the named Service with kubectl: %s", reason)
+		}
 		return Collection{}, errors.New("cannot read the named Service with kubectl")
 	}
-	pods, err := get("pods")
+	pods, reason, err := get("pods")
 	if err != nil {
+		if reason != "" {
+			return Collection{}, fmt.Errorf("cannot read complete namespace Pod list with kubectl: %s", reason)
+		}
 		return Collection{}, errors.New("cannot read complete namespace Pod list with kubectl")
 	}
 	objects := append(svc, pods...)
@@ -103,7 +120,7 @@ func Collect(ctx context.Context, cluster, service string, options CollectOption
 		result.Templates = "observed"
 		start := len(objects)
 		for _, kind := range []string{"deployments.apps", "statefulsets.apps", "daemonsets.apps", "replicasets.apps"} {
-			items, err := get(kind)
+			items, _, err := get(kind)
 			if err != nil {
 				objects = objects[:start]
 				result.Templates = "unavailable"
@@ -113,7 +130,7 @@ func Collect(ctx context.Context, cluster, service string, options CollectOption
 		}
 	}
 	if options.Endpoints {
-		items, err := get("endpointslices.discovery.k8s.io", "--selector=kubernetes.io/service-name="+name)
+		items, _, err := get("endpointslices.discovery.k8s.io", "--selector=kubernetes.io/service-name="+name)
 		if err != nil {
 			result.Slices = "unavailable"
 		} else {
@@ -122,7 +139,7 @@ func Collect(ctx context.Context, cluster, service string, options CollectOption
 		}
 	}
 	if options.Events {
-		data, err := read("events", "--field-selector=type=Warning")
+		data, _, err := read("events", "--field-selector=type=Warning")
 		if err != nil {
 			result.Events = &EventSummary{Status: "unavailable"}
 		} else {
@@ -241,11 +258,49 @@ func liveLimitError(limit string, size int, objects []Object, retryWithoutWorklo
 }
 
 // Limit data before JSON decoding, including unrelated Pod fields.
-type limited struct{ data bytes.Buffer }
+type limited struct {
+	data     bytes.Buffer
+	exceeded bool
+}
 
 func (w *limited) Write(p []byte) (int, error) {
 	if w.data.Len()+len(p) > 32<<20 {
+		w.exceeded = true
 		return 0, errors.New("kubectl output exceeds 32 MiB")
 	}
 	return w.data.Write(p)
+}
+
+type boundedErr struct {
+	buf       bytes.Buffer
+	remaining int
+}
+
+func (w *boundedErr) Write(p []byte) (int, error) {
+	if w.remaining > 0 {
+		n := min(len(p), w.remaining)
+		_, _ = w.buf.Write(p[:n])
+		w.remaining -= n
+	}
+	return len(p), nil
+}
+
+func classifyKubectlFailure(message string) string {
+	s := strings.ToLower(message)
+	switch {
+	case strings.Contains(s, "context") && (strings.Contains(s, "does not exist") || strings.Contains(s, "not found")):
+		return "context not found"
+	case strings.Contains(s, "not found") || strings.Contains(s, "(notfound)"):
+		return "not found"
+	case strings.Contains(s, "forbidden") || strings.Contains(s, "cannot get") || strings.Contains(s, "cannot list"):
+		return "forbidden"
+	case strings.Contains(s, "unauthorized") || strings.Contains(s, "expired") || strings.Contains(s, "must be logged in") || strings.Contains(s, "credentials"):
+		return "unauthorized or expired"
+	case strings.Contains(s, "timed out") || strings.Contains(s, "deadline exceeded") || strings.Contains(s, "timeout"):
+		return "timeout"
+	case strings.Contains(s, "connection refused") || strings.Contains(s, "unable to connect") || strings.Contains(s, "no such host") || strings.Contains(s, "no route to host") || strings.Contains(s, "network is unreachable") || strings.Contains(s, "dial tcp"):
+		return "unreachable"
+	default:
+		return "other"
+	}
 }
