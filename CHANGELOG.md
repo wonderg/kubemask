@@ -12,6 +12,7 @@
 
 - The [Homebrew guide](README.md#install-with-homebrew) now separates offline examples from live cluster commands and shows how to [supply a missing namespace](README.md#choose-a-service-and-pod) with the bundled sample.
 - Omit `--pod` when all eligible Pods share one selector label pattern. KubeMask uses the first Pod by name and reports the count locally. Different patterns and `--max-changes` above 1 still require `--pod`. [#94](https://github.com/wonderg/kubemask/issues/94)
+- Classify `inspect --live` kubectl failures into fixed reasons (such as `context not found`, `forbidden`, `unauthorized or expired`, `unreachable`, `timeout` and `response too large`) without printing or storing raw stderr. [#97](https://github.com/wonderg/kubemask/issues/97)
 
 ## [v0.8.0](https://github.com/wonderg/kubemask/releases/tag/v0.8.0) — 2026-12-22
 

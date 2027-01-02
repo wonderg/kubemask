@@ -52,7 +52,7 @@ The upstream check trusts GitHub's signature verification and the reviewed repos
 
 ## Live inspection
 
-File inspection is offline. The separate `inspect --live` command runs a trusted kubectl from PATH with your environment and explicit context. Use trusted kubeconfigs and authentication plugins. Kubectl receives full API responses, potentially including sensitive Pod fields. KubeMask decodes a limited set of fields in memory and prints aggregate counts. It suppresses kubectl stderr. Credentials, object names and context names may still be visible to local tools through process arguments, shell history or the Kubernetes client's own configuration and logs.
+File inspection is offline. The separate `inspect --live` command runs a trusted kubectl from PATH with your environment and explicit context. Use trusted kubeconfigs and authentication plugins. Kubectl receives full API responses, potentially including sensitive Pod fields. KubeMask decodes a limited set of fields in memory and prints aggregate counts. It maps kubectl stderr in a bounded 32 KiB buffer to fixed failure reasons without printing or storing raw stderr, server URLs, user names or object names. Credentials, object names and context names may still be visible to local tools through process arguments, shell history or the Kubernetes client's own configuration and logs.
 
 With `--events`, kubectl lists Warning Events in the selected namespace. The response may contain sensitive messages for unrelated objects. KubeMask filters references locally by namespace, kind, name and UID. It omits free-form messages and notes, groups unrecognized reasons as `Other` and reports counts only. Omit the flag if namespace-wide Event access is inappropriate.
 
